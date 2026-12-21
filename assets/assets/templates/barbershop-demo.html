@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<head>
+
+<meta charset='utf-8'/>
+<meta content='width=device-width, initial-scale=1' name='viewport'/>
+<title>Demo Barbershop &#8212; Barbershop Magelang</title>
+<meta content='Demo Barbershop: barbershop Magelang — potong fade, undercut, pompadour, cukur jenggot, booking via WhatsApp.' name='description'/>
+<style id='page-skin-1' type='text/css'>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#21302a;background:#faf6ee;line-height:1.6;overflow-x:hidden}
+img{max-width:100%;display:block}
+a{text-decoration:none;color:inherit}
+.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+.topbar{background:#082e23;color:#bcd8cc;font-size:12px;padding:9px 0}
+.topbar .wrap{display:flex;justify-content:space-between;gap:8px 20px;flex-wrap:nowrap}.topbar .wrap>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pill{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.topbar b{color:#e3c878}
+header.site{position:sticky;top:0;z-index:60;background:#0c3b2e;border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:none}
+.nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding-top:11px;padding-bottom:11px;position:relative}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 auto}
+.mark{width:42px;height:42px;background:#e3c878;color:#0c3b2e;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;border-radius:12px;box-shadow:none}
+.brand .t1{display:block;font-weight:800;font-size:18px;line-height:1.15;color:#faf6ee;white-space:normal;overflow-wrap:anywhere}
+.brand .t2{display:block;font-size:10px;letter-spacing:.18em;color:#e3c878;font-weight:700;white-space:normal;overflow-wrap:anywhere}
+.links{display:flex;gap:6px 16px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.links a{font-weight:600;font-size:15px;color:#d9ece3;padding:10px 6px;min-height:44px;display:inline-flex;align-items:center;white-space:normal}
+.links a:hover{color:#e3c878}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:#116149;color:#ffffff;font-weight:700;font-size:15px;padding:10px 18px;border-radius:999px;box-shadow:none;transition:transform .2s ease;white-space:normal;text-align:center;min-height:44px}
+.btn.gold{background:#e3c878;color:#0c3b2e;box-shadow:none}
+.btn.ghost{background:#ffffff;color:#116149;border:1px solid #d8cdb2;box-shadow:none}
+.nav-toggle{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.burger{display:none}
+.hero{background:#faf6ee;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:center;padding:54px 20px 46px}
+.pill{display:inline-block;background:rgba(17,97,73,.10);border:1px solid rgba(17,97,73,.35);color:#116149;font-size:11px;font-weight:800;letter-spacing:.16em;padding:6px 12px;border-radius:999px}
+.hero h1{font-size:clamp(30px,4.4vw,46px);line-height:1.1;margin:14px 0 12px;letter-spacing:-.02em;color:#0c3b2e}
+.hero h1 em{font-style:normal;color:#116149}
+.hero p{font-size:15.5px;color:#5d6f66;max-width:520px;margin:0 0 22px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap}
+.stats{display:flex;gap:30px;margin-top:26px;flex-wrap:wrap}
+.stats b{display:block;font-size:20px;line-height:1.1;color:#0c3b2e}
+.stats span{font-size:11px;letter-spacing:.12em;color:#574a26;font-weight:700}
+.hero-img{border-radius:24px;overflow:hidden;box-shadow:none;border:4px solid #e3c878}
+.hero-img img{width:100%;height:440px;object-fit:cover}
+.strip{display:none;overflow:hidden;max-width:100vw;box-sizing:border-box;background:#0c3b2e;color:#e3c878;font-weight:800;letter-spacing:.14em;font-size:12.5px;text-align:center;padding:12px 16px}
+.strip span{margin:0 12px;white-space:normal;display:inline-block}
+section{padding:56px 0}
+section[id]{scroll-margin-top:96px}
+.kicker{color:#116149;font-weight:800;letter-spacing:.18em;font-size:12px;text-align:center}
+h2{font-size:clamp(24px,3.2vw,32px);line-height:1.15;text-align:center;margin:10px 0 12px;color:#0c3b2e;letter-spacing:-.015em}
+.sub{text-align:center;color:#5d6f66;max-width:640px;margin:0 auto 30px}
+.band{background:#0c3b2e}
+.band h2{color:#faf6ee}
+.band .kicker{color:#e3c878}
+.band .sub{color:#bcd8cc}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.gaya{background:#ffffff;border:1px solid #e5dcc8;border-top:4px solid #c9a24b;border-radius:20px;padding:22px;box-shadow:none}
+.gaya .no{width:42px;height:42px;border-radius:12px;background:#116149;color:#e3c878;display:flex;align-items:center;justify-content:center;font-weight:800;margin-bottom:12px}
+.gaya h3{margin:0 0 6px;color:#0c3b2e;font-size:18px}
+.gaya p{margin:0 0 10px;color:#5d6f66;font-size:14.5px}
+.price{font-weight:800;color:#116149;font-size:16px}
+.tag{display:inline-block;background:rgba(201,162,75,.18);color:#6f5514;font-size:11px;font-weight:800;letter-spacing:.12em;padding:4px 10px;border-radius:999px;margin-bottom:8px}
+.pricelist{max-width:740px;margin:0 auto;background:#ffffff;border:1px solid #e5dcc8;border-radius:24px;padding:28px;box-shadow:none}
+.prow{display:flex;align-items:baseline;gap:12px;padding:11px 0;border-bottom:1px dashed #d8cdb2}
+.prow:last-of-type{border-bottom:none}
+.prow .nm{font-weight:700;color:#0c3b2e}
+.prow .ds{color:#5d6f66;font-size:13.5px}
+.prow .dots{flex:1;border-bottom:2px dotted #c9a24b;transform:translateY(-4px)}
+.prow .pr{font-weight:800;color:#116149;white-space:nowrap}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.paket{background:#ffffff;border:1px solid #e5dcc8;border-radius:24px;padding:24px}
+.paket.pop{background:#0c3b2e;border:2px solid #c9a24b;box-shadow:none}
+.paket h3{color:#0c3b2e;margin:6px 0 4px;font-size:20px}
+.paket.pop h3{color:#faf6ee}
+.harga{font-size:23px;font-weight:800;color:#116149}
+.paket.pop .harga{color:#e3c878}
+.harga small{font-size:13px;color:#5d6f66;font-weight:600}
+.paket.pop .harga small{color:#bcd8cc}
+.paket ul{padding-left:18px;color:#41534a;margin:14px 0 18px}
+.paket.pop ul{color:#d9ece3}
+.paket li{margin:6px 0}
+.paket .btn{width:100%}
+.paket.pop .cms-home-duration,.paket.pop .cms-home-rating,.paket.pop .cms-home-stock-line{color:#f2f7f4 !important}
+.paket.pop .harga small{color:#e2ede6 !important}
+.barber{background:#ffffff;border:1px solid #e5dcc8;border-radius:22px;padding:22px;text-align:center}
+.ava{overflow:hidden;width:60px;height:60px;border-radius:50%;background:#116149;color:#e3c878;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;margin:0 auto 12px;border:3px solid #c9a24b}
+.barber h3{color:#0c3b2e;margin:0 0 4px}
+.barber .role{color:#6f5514;font-weight:700;font-size:12px;letter-spacing:.1em}
+.barber p{color:#5d6f66;font-size:14.5px;margin:8px 0 0}
+.slots{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:26px}
+.slot{background:#ffffff;border:1px solid #d8cdb2;border-radius:999px;padding:10px 18px;font-weight:700;color:#0c3b2e}
+.slot b{color:#116149}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.step{background:#ffffff;border:1px solid #e5dcc8;border-radius:20px;padding:22px}
+.step .no{width:42px;height:42px;border-radius:12px;background:#c9a24b;color:#0c3b2e;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;margin-bottom:12px}
+.step h3{margin:0 0 8px;color:#0c3b2e}
+.step p{margin:0;color:#5d6f66;font-size:14.5px}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.gal figure{margin:0;background:#ffffff;border:1px solid #e5dcc8;border-radius:18px;overflow:hidden}
+.gal img{width:100%;height:190px;object-fit:cover}
+.gal figcaption{color:#0c3b2e;padding:10px 14px;font-weight:600;font-size:14px}
+.produk{background:#ffffff;border:1px solid #e5dcc8;border-radius:20px;padding:22px;text-align:center}
+.gaya,.produk{overflow:hidden}.card-photo{max-width:none;width:calc(100% + 44px);height:168px;object-fit:cover;display:block;margin:-22px -22px 16px;background:#d8e2d9}
+.produk .card-photo{height:180px}
+@media(max-width:760px){.card-photo{max-width:none;width:calc(100% + 36px);margin:-18px -18px 14px;height:190px}}
+.pbox{width:54px;height:54px;border-radius:16px;background:rgba(201,162,75,.20);color:#6f5514;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;margin:0 auto 12px}
+.produk h3{color:#0c3b2e;margin:0 0 6px}
+.produk p{color:#5d6f66;font-size:14.5px;margin:0 0 10px}
+.testi{background:#ffffff;border:1px solid #e5dcc8;border-radius:20px;padding:20px}
+.stars{color:#c9a24b;letter-spacing:2px}
+.testi p{color:#41534a}
+.testi b{color:#0c3b2e}
+.testi small{color:#5d6f66}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.panel{background:#ffffff;border:1px solid #e5dcc8;border-radius:20px;padding:24px}
+.panel h3{margin-top:0;color:#0c3b2e}
+.panel p{color:#41534a}
+.panel.darkp{background:#0c3b2e;color:#d9ece3}
+.panel.darkp h3{color:#faf6ee}
+.hours{list-style:none;padding:0;margin:0}
+.hours li{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid rgba(227,200,120,.25);padding:9px 0}
+.hours li:last-child{border-bottom:none}
+.cta-band{background:#116149;color:#ffffff;border-radius:24px;padding:28px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-top:20px;border:1px solid #c9a24b}
+.cta-band h2{color:#faf6ee;text-align:left;margin:0 0 6px}
+.cta-band p{margin:0;color:#bcd8cc}
+.faq-list{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+details{background:#ffffff;border:1px solid #e5dcc8;border-radius:16px;padding:15px 20px}
+summary{font-weight:700;color:#0c3b2e;cursor:pointer}
+details p{color:#5d6f66;margin:10px 0 4px}
+footer.site{background:#082e23;color:#bcd8cc;padding:44px 0 0;border-top-left-radius:20px;border-top-right-radius:20px}
+.foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:30px}
+.foot-grid h2,.foot-grid h4{color:#faf6ee;margin:0 0 14px;font-size:16px}
+.foot-grid a{display:block;padding:5px 0;color:#bcd8cc}
+.foot-grid a:hover{color:#e3c878}
+.demo-box{display:none;border:1px solid rgba(227,200,120,.35);border-radius:14px;padding:13px 15px;color:#d9ece3}
+.demo-box b{color:#e3c878}
+.copyright{border-top:1px solid rgba(227,200,120,.22);margin-top:32px;padding:17px 0;font-size:14px}
+.copyright span:last-of-type{float:right}
+.copyright a{color:#e3c878;font-weight:700}
+.main-posts{display:none!important}
+.social{display:flex;gap:10px;margin-top:16px}
+.social a{width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(227,200,120,.35);display:flex;align-items:center;justify-content:center;color:#faf6ee}
+.social a:hover{background:#c9a24b;color:#0c3b2e}
+.social svg{width:18px;height:18px;display:block}
+.band{border-radius:36px;margin-left:14px;margin-right:14px}
+.bnav{display:none}
+@media(hover:hover){.btn:hover{transform:translateY(-2px)}.gaya:hover{transform:translateY(-3px)}}
+@media(max-width:1024px){
+.grid4{grid-template-columns:repeat(2,1fr)}
+.gal{grid-template-columns:repeat(2,1fr)}
+.grid3{grid-template-columns:1fr;max-width:560px;margin:0 auto}
+.hero-img img{height:360px}
+.nav>.btn{margin-left:auto}
+.links{display:flex;position:absolute;top:calc(100% + 8px);left:4%;right:4%;background:#ffffff;border:1px solid #e5dcc8;border-radius:22px;overflow:hidden;box-shadow:none;flex-direction:column;align-items:stretch;gap:0;padding:8px 4% 12px;opacity:0;visibility:hidden;transform:translateY(-6px);pointer-events:none;transition:opacity .25s ease,transform .25s ease,visibility .25s ease;z-index:40}
+.links a{padding:13px 10px;border-bottom:1px solid #f0e8d5;font-size:15px;color:#0c3b2e;min-height:52px;display:flex;align-items:center}
+.links a:last-child{border-bottom:none}
+.nav-toggle:checked~.links{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+.burger{display:flex!important;flex-shrink:0;flex-direction:column;gap:5px;align-items:center;justify-content:center;width:42px;height:42px;background:#e3c878;border:none;border-radius:13px;box-shadow:none;cursor:pointer}
+.burger span{display:block;width:24px;height:3.5px;background:#0c3b2e;border-radius:3px;transition:transform .25s ease,opacity .25s ease}
+.nav-toggle:checked~.burger span:nth-child(1){transform:translateY(8.5px) rotate(45deg)}
+.nav-toggle:checked~.burger span:nth-child(2){opacity:0}
+.nav-toggle:checked~.burger span:nth-child(3){transform:translateY(-8.5px) rotate(-45deg)}
+}
+@media(max-width:760px){
+section{padding:40px 0}
+section[id]{scroll-margin-top:150px}
+.topbar{font-size:11px;padding:9px 0}
+.topbar .wrap{flex-wrap:nowrap;justify-content:center;gap:8px}
+.topbar .wrap span:first-child{display:none}
+.nav{flex-wrap:wrap;padding-top:9px;padding-bottom:9px;gap:10px}
+.nav .brand{order:1;flex:1 1 auto!important;min-width:0;padding-right:56px}
+.mark{width:40px;height:40px;font-size:16px}
+.brand .t1{font-size:17px}
+.burger{order:2;margin-left:auto;position:absolute;right:20px;top:9px;width:40px;height:40px;z-index:50}
+.nav>.btn{order:3;flex:1 1 100%!important;margin-top:9px!important;text-align:center}
+.btn{padding:9px 16px;font-size:14px}
+.hero-grid{grid-template-columns:1fr;padding:36px 20px 34px;gap:22px}
+.hero h1{font-size:clamp(26px,8vw,32px);margin:12px 0 10px}
+.hero p{font-size:14px;margin:0 0 18px}
+.hero-img{border-radius:20px}
+.hero-img img{height:250px}
+.stats{gap:20px;margin-top:20px}
+.stats b{font-size:17px}
+.stats span{font-size:10.5px}
+h2{font-size:23px}
+.sub{font-size:14px;margin:0 auto 22px}
+.grid4,.gal,.steps,.split{grid-template-columns:1fr}
+.foot-grid{grid-template-columns:1fr}
+.cta-band{padding:22px}
+.pricelist{padding:20px}
+.gaya,.step,.testi,.panel,.barber,.produk{padding:18px}
+.paket{padding:20px}
+.gal img{height:160px}
+.copyright span:last-of-type{float:none;display:block;margin-top:4px}
+.band{margin-left:0;margin-right:0;border-radius:28px}
+footer.site{border-top-left-radius:18px;border-top-right-radius:18px}
+.bnav{display:flex;position:fixed;left:8px;right:8px;bottom:8px;z-index:65;background:rgba(12,59,46,.97);border:1px solid rgba(227,200,120,.35);border-radius:20px;box-shadow:none;padding:5px 4px;justify-content:space-around}
+.bnav a{color:#bcd8cc;font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 7px;border-radius:13px;text-align:center}
+.bnav a.hot{background:#c9a24b;color:#0c3b2e}
+.bnav svg{width:17px;height:17px;display:block}
+body{padding-bottom:72px}
+}
+@media(max-width:420px){
+.hero-cta .btn{flex:1 1 100%}
+.strip span{margin:0 7px}
+}
+
+
+/* Spasi topbar: teks tidak menempel tepi/bertabrakan di HP kecil,
+   baris kedua terbaca rapi, desktop tetap sejajar kiri-kanan. */
+.topbar{line-height:1.45}
+.topbar .wrap{align-items:center;row-gap:2px}
+.topbar .wrap span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .topbar{padding:9px 0}
+ .topbar .wrap{flex-wrap:wrap;justify-content:center;text-align:center;gap:2px 10px;padding-left:14px;padding-right:14px}
+ .topbar .wrap span{max-width:100%}
+}
+
+/* ===== Detailing header/footer (audit front-end 19 Des 2026) =====
+   Desktop: baris 1 brand sejajar tombol WA, baris 2 menu di tengah
+   dengan garis pemisah + jarak jelas dari brand (tidak menempel,
+   tidak wrap acak menambah padding). Tablet/HP: satu baris
+   brand + WA ringkas + burger sejajar; panel menu melayang dengan
+   jarak 14px dari header, tidak menempel background header. */
+@media(min-width:1025px){
+ .nav{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand btn" "links links";align-items:center;column-gap:24px;row-gap:0;padding-top:13px;padding-bottom:7px}
+ .nav .brand{grid-area:brand;justify-self:start}
+ .nav>.btn{grid-area:btn;justify-self:end;margin:0!important;white-space:nowrap;padding:11px 20px}
+ .nav .links{grid-area:links;justify-self:center;margin:12px 0 0;padding:9px 0 5px;border-top:1px solid rgba(140,140,140,.24);display:flex;flex-wrap:nowrap;justify-content:center;gap:2px 24px}
+ .nav .links a{font-size:14px;padding:8px 2px;min-height:40px;white-space:nowrap}
+}
+@media(max-width:1024px){
+ .nav .links{top:calc(100% + 14px);left:16px;right:16px;padding:10px 18px 14px;border-radius:22px}
+ .nav .links a{padding:13px 6px}
+}
+@media(max-width:760px){
+ .nav{display:flex;flex-wrap:nowrap;align-items:center;gap:9px;padding-top:10px;padding-bottom:10px}
+ .nav .brand{order:1;flex:1 1 auto!important;min-width:0;padding-right:0}
+ .nav>.btn{order:2;flex:0 0 auto!important;margin:0!important;padding:9px 13px;font-size:13px;white-space:nowrap;text-align:center}
+ .burger{order:3;position:static;margin-left:0;width:40px;height:40px;flex:0 0 auto}
+ .mark{width:38px;height:38px}
+ .brand .t1{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:560px){.brand .t2{display:none}}
+footer.site .foot-grid{gap:28px 36px}
+footer.site .copyright{margin-top:26px;padding-top:18px}
+
+/* ===== Presisi header desktop (audit 959a099f) =====
+   Pusat teks brand = pusat tombol WA persis (min-height sama,
+   line-height rapat), garis pemisah selebar container brand-tombol,
+   menu tengah disengaja konsisten semua niche, header ringkas. */
+.topbar{padding-top:9px;padding-bottom:9px}
+.brand .t1{line-height:1.12}
+.brand .t2{line-height:1.3;margin-top:2px}
+@media(min-width:1025px){
+ .nav{padding-top:10px;padding-bottom:4px;row-gap:0}
+ .nav .brand{min-height:44px;align-items:center}
+ .nav>.btn{min-height:44px;align-self:center;padding-top:10px;padding-bottom:10px}
+ .nav .links{justify-self:stretch;width:100%;box-sizing:border-box;justify-content:center;margin-top:9px;padding:7px 0 3px;gap:2px 20px;flex-wrap:nowrap}
+ .nav .links a{font-size:13.5px;padding:7px 2px;min-height:36px}
+}
+@media(min-width:1025px) and (max-width:1180px){
+ .nav .links{gap:2px 13px}
+ .nav .links a{font-size:12.5px}
+}
+
+/* ===== Strip layanan presisi (koreksi screenshot Mas Aan 19 Des 2026) =====
+   Strip di bawah header/hero tidak lagi kotak hijau penuh menempel:
+   melayang dengan jarak dari header, margin kiri-kanan sejajar konten,
+   radius melengkung lembut, teks flex tengah seimbang maks 2 baris HP. */
+.strip{display:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 10px;width:100%;max-width:none;margin:0;padding:10px 16px;border-radius:0;background:#0c3b2e;border-top:1px solid rgba(201,162,75,.45);border-bottom:1px solid rgba(201,162,75,.45);box-shadow:none;font-size:12px;letter-spacing:.12em;line-height:1.5;box-sizing:border-box}
+.strip span{margin:0;white-space:nowrap}
+@media(max-width:760px){
+ .strip{display:none;width:100%;max-width:none;margin:0;padding:9px 12px;border-radius:0;font-size:11px;letter-spacing:.08em;gap:4px 8px}
+ .band{margin-left:10px;margin-right:10px}
+}
+@media(max-width:360px){.strip{display:none;width:100%;max-width:none;font-size:9.5px;letter-spacing:.03em;padding:9px 8px;gap:4px 5px}}
+/* fix49 teks kecil kontras + sticky manual */.brand .t2,.pill,.stats span,.tag,.st,.barber .role{font-size:12.5px!important;letter-spacing:.08em!important;opacity:1!important}.bnav a{font-size:11.5px!important;opacity:1!important}.topbar,.kicker{font-size:13px!important;opacity:1!important}section[id],article[id],form[id],input,select,textarea{scroll-margin-top:118px;scroll-margin-bottom:112px}/* fix89 jangkar FAQ tidak tertutup header lengket template */html{scroll-padding-bottom:112px}
+/*fix114b kartu tanpa garis*/.card{border:0!important}.pill,.badge,.chip,.slot{border-radius:9px!important}/*fix114 tanpa garis outline kontrol: tulisan bersih/latar lembut*/input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea{border:0!important;border-radius:14px!important;background:#eef3f8!important;box-shadow:none}button,.btn,a.btn,[role=button],.slot,.pill,.badge,.chip{border:0!important;border-radius:14px!important}.btn.ghost,a.btn.ghost,.btn.light{background:#eef3f8!important}input:focus,select:focus,textarea:focus{background:#e2ebf5!important;outline:none!important}button:focus-visible,.btn:focus-visible,a.btn:focus-visible{outline:none!important;background-image:rgba(217,164,65,.20)!important}.skl-tool,.skl-chip,.skl-cbtn,.skl-dbtn{border:0!important;border-radius:14px!important}
+/* fix215 penataan footer: judul+isi rata kiri sejajar, grid rapi semua perangkat */
+footer.site .foot-grid,footer .foot{align-items:start;text-align:left}
+footer.site .foot-grid h2,footer.site .foot-grid h3,footer.site .foot-grid h4,footer .foot h2,footer .foot h3{text-align:left;margin:0 0 12px}
+footer.site .foot-grid p,footer .foot p{margin:0 0 12px}
+footer.site .foot-grid a{padding:4px 0}
+footer.site .copyright,footer .copy{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;text-align:center}
+footer.site .copyright span:last-of-type{margin-left:0}
+@media(min-width:641px) and (max-width:1024px){footer.site .foot-grid{grid-template-columns:1.4fr 1fr 1fr;gap:24px}footer .foot{grid-template-columns:1fr 1fr;gap:24px 32px}}
+@media(max-width:640px){footer.site{padding-top:36px}footer.site .foot-grid,footer .foot{grid-template-columns:1fr;gap:22px}footer.site .copyright,footer .copy{margin-top:22px;padding-top:16px;padding-bottom:16px}}
+
+/* fix215 footer sederhana: tanpa kotak promosi panjang */
+footer .demo-box{display:none;display:none}
+
+footer.site .copyright a:last-child,footer .copy a:last-child{margin-left:0}
+</style>
+<noscript></noscript>
+
+
+
+</head>
+<body>
+<div class='topbar'><div class='wrap'><span>Jl. Merdeka No. 27, Magelang, Jawa Tengah 56111</span><span>Buka setiap hari <b>10.00&#8211;22.00 WIB</b> &#183; WhatsApp: <b>0895-3907-02571</b></span></div></div>
+<header class='site'><div class='wrap nav'><a class='brand' href='#beranda'><span class='mark'>DB</span><span><span class='t1'>Demo Barbershop</span><span class='t2'>BARBERSHOP &#183; MAGELANG</span></span></a><input class='nav-toggle' id='navtoggle' type='checkbox' aria-label='Buka menu' aria-expanded='false'/><nav class='links' aria-label='Menu utama'><a href='#gaya'>Gaya Rambut</a><a href='#harga'>Harga</a><a href='#paket-gentleman'>Paket Gentleman</a><a href='#barber'>Pilih Barber</a><a href='#galeri'>Galeri</a><a href='#produk'>Pomade</a><a href='/faq'>FAQ</a><a href='#lokasi'>Lokasi</a></nav><a class='btn gold' href='https://wa.me/62895390702571?text=Halo%20Demo%20Barbershop%2C%20saya%20mau%20booking%20potong.' rel='noopener' target='_blank'>Booking via WhatsApp</a><label class='burger' for='navtoggle' role='button' tabindex='0' aria-label='Buka menu' aria-expanded='false'><span></span><span></span><span></span></label></div></header>
+<div class='strip'><span>FADE</span>&#183;<span>UNDERCUT</span>&#183;<span>POMPADOUR</span>&#183;<span>BUZZ CUT</span>&#183;<span>HOT TOWEL</span>&#183;<span>CUKUR JENGGOT</span></div>
+<section class='hero' id='beranda'><div class='wrap hero-grid'><div><span class='pill'>BARBERSHOP &#183; MAGELANG</span><h1>Tampil <em>rapi</em>, makin percaya diri.</h1><p>Barbershop di Magelang untuk potong fade, undercut, pompadour, cukur jenggot, dan hot towel. Booking lewat WhatsApp &#8212; pilih gaya dan barber favorit Anda.</p><div class='hero-cta'><a class='btn gold' href='https://wa.me/62895390702571?text=Halo%20Demo%20Barbershop%2C%20saya%20mau%20booking%20potong.' rel='noopener' target='_blank'>Booking via WhatsApp</a><a class='btn ghost' href='#gaya'>Lihat Gaya</a></div><div class='stats'><div><b>15rb+</b><span>POTONGAN SELESAI</span></div><div><b>4,7/5</b><span>PENILAIAN PELANGGAN</span></div><div><b>10&#8211;22</b><span>JAM BUKA WIB</span></div></div></div><div class='hero-img'><img alt='Interior Demo Barbershop Magelang' src='/assets/templates/img/barbershop-suasana-interior-barbershop.jpg'/></div></div></section>
+<main>
+<section id='gaya'><div class='wrap'><p class='kicker'>PILIH GAYA RAMBUT</p><h2>Gaya favorit Anda ada di sini</h2><p class='sub'>Dari fade bersih sampai pompadour klasik &#8212; barber kami siap mewujudkannya sesuai bentuk wajah Anda.</p><div class='grid4'>
+<div class='gaya'><img class='card-photo' alt='Gaya rambut fade' loading='lazy' decoding='async' src='/assets/templates/img/barbershop-gaya-fade.jpg'/><div class='no'>01</div><span class='tag'>PALING DIMINTA</span><h3>Fade</h3><p>Gradasi rapi di sisi, atas tetap tebal. Bersih, modern, dan mudah dirawat.</p><span class='price'>Mulai Rp35.000</span></div>
+<div class='gaya'><img class='card-photo' alt='Gaya rambut undercut' loading='lazy' decoding='async' src='/assets/templates/img/barbershop-gaya-undercut.jpg'/><div class='no'>02</div><h3>Undercut</h3><p>Sisi tipis kontras dengan atas yang panjang, fleksibel ditata ke berbagai gaya.</p><span class='price'>Mulai Rp35.000</span></div>
+<div class='gaya'><img class='card-photo' alt='Gaya rambut pompadour' loading='lazy' decoding='async' src='/assets/templates/img/barbershop-gaya-pompadour.jpg'/><div class='no'>03</div><h3>Pompadour</h3><p>Volume di atas dengan sentuhan klasik elegan, cocok untuk acara spesial.</p><span class='price'>Mulai Rp40.000</span></div>
+<div class='gaya'><img class='card-photo' alt='Gaya rambut buzz cut' loading='lazy' decoding='async' src='/assets/templates/img/barbershop-gaya-buzz-cut.jpg'/><div class='no'>04</div><h3>Buzz Cut</h3><p>Pendek praktis dengan perawatan mudah, tetap terlihat maskulin dan segar.</p><span class='price'>Mulai Rp25.000</span></div>
+</div></div></section>
+<section class='band' id='harga'><div class='wrap'><p class='kicker'>DAFTAR HARGA</p><h2>Harga jelas, tanpa kejutan</h2><p class='sub'>Semua layanan sudah termasuk konsultasi gaya dan finishing styling.</p><div class='pricelist'>
+<div class='prow'><span class='nm'>Potong Rambut</span><span class='ds'>semua gaya</span><span class='dots'></span><span class='pr'>Rp35.000</span></div>
+<div class='prow'><span class='nm'>Cukur Jenggot</span><span class='ds'>pisau + oil</span><span class='dots'></span><span class='pr'>Rp25.000</span></div>
+<div class='prow'><span class='nm'>Hot Towel Shave</span><span class='ds'>handuk panas + pijat</span><span class='dots'></span><span class='pr'>Rp45.000</span></div>
+<div class='prow'><span class='nm'>Hair Wash</span><span class='ds'>keramas premium</span><span class='dots'></span><span class='pr'>Rp15.000</span></div>
+<div class='prow'><span class='nm'>Coloring</span><span class='ds'>cat rambut penuh</span><span class='dots'></span><span class='pr'>Rp85.000</span></div>
+<div class='prow'><span class='nm'>Potong Anak</span><span class='ds'>usia 5–12 tahun</span><span class='dots'></span><span class='pr'>Rp25.000</span></div>
+</div><div style='text-align:center;margin-top:24px'><a class='btn gold' href='https://wa.me/62895390702571?text=Halo%20Demo%20Barbershop%2C%20saya%20mau%20tanya%20harga%20layanan.' rel='noopener' target='_blank'>Tanya via WhatsApp</a></div></div></section>
+<section id='paket'><div class='wrap'><p class='kicker'>PAKET GENTLEMAN</p><h2>Paket hemat untuk gentlemen</h2><p class='sub'>Gabungan layanan favorit dalam satu paket &#8212; lebih hemat daripada satuan.</p><div class='grid3'>
+<div class='paket'><img class='cms-paket-photo' src='assets/templates/img/barbershop-gaya-fade.jpg' alt='Potong fade rapi untuk Paket Rapi' loading='lazy' decoding='async'><span class='tag'>RAPI</span><h3>Paket Rapi</h3><div class='harga'>Rp45.000<small>/paket</small></div><ul><li>Potong rambut semua gaya</li><li>Hair wash premium</li><li>Styling pomade</li></ul><a class='btn ghost' href='https://wa.me/62895390702571?text=Halo%20Demo%20Barbershop%2C%20saya%20mau%20pesan%20Paket%20Rapi.' rel='noopener' target='_blank'>Pesan Paket via WhatsApp</a></div>
+<div class='paket pop' id='paket-gentleman'><img class='cms-paket-photo' src='assets/templates/img/barbershop-cukur-jenggot-dan-hot-towel.jpg' alt='Cukur jenggot dan hot towel Paket Gentleman' loading='lazy' decoding='async'><span class='tag'>PALING DIPESAN</span><h3>Paket Gentleman</h3><div class='harga'>Rp75.000<small>/paket</small></div><ul><li>Potong rambut</li><li>Hair wash</li><li>Cukur jenggot</li><li>Hot towel</li><li>Styling pomade</li><li>Pijat ringan (termasuk paket)</li><li>Konsultasi gaya &amp; perawatan di rumah (termasuk paket)</li></ul><a class='btn gold' href='https://wa.me/62895390702571?text=Halo%20Demo%20Barbershop%2C%20saya%20mau%20pesan%20Paket%20Gentleman.' rel='noopener' target='_blank'>Pesan Paket via WhatsApp</a></div>
+<div class='paket'><img class='cms-paket-photo' src='assets/templates/img/barbershop-potongan-presisi-demo-barbershop.jpg' alt='Finishing presisi Paket Premium' loading='lazy' decoding='async'><span class='tag'>PREMIUM</span><h3>Paket Premium</h3><div class='harga'>Rp120.000<small>/paket</small></div><ul><li>Potong rambut</li><li>Hair wash</li><li>Cukur jenggot</li><li>Hot towel</li><li>Styling pomade</li><li>Pijat ringan (termasuk paket)</li><li>Konsultasi gaya &amp; perawatan di rumah (termasuk paket)</li><li>Coloring rambut</li><li>Pijat kepala relaksasi</li></ul><a class='btn ghost' href='https://wa.me/62895390702571?text=Halo%20Demo%20Barbershop%2C%20saya%20mau%20pesan%20Paket%20Premium.' rel='noopener' target='_blank'>Pesan Paket via WhatsApp</a></div>
+</div></div></section>
+<section id='barber'><div class='wrap'><p class='kicker'>PILIH BARBER</p><h2>Barber langganan Anda</h2><p class='sub'>Sebutkan nama barber saat booking &#8212; kami usahakan sesuai jadwalnya.</p><div class='grid3'>
+<div class='barber'><div class='ava'><img alt='Foto Rizky Pratama, barber fade dan undercut' loading='lazy' decoding='async' src='/assets/templates/img/barbershop-gaya-fade.jpg' style='width:100%;height:100%;object-fit:cover;object-position:28% 42%;display:block;border-radius:50%'/></div><h3>Rizky Pratama</h3><div class='role'>FADE & UNDERCUT</div><p>Spesialis gradasi presisi dan undercut modern, 6 tahun pengalaman.</p></div>
+<div class='barber'><div class='ava'><img alt='Foto Fajar Nugroho, barber pompadour dan klasik' loading='lazy' decoding='async' src='/assets/templates/img/barbershop-gaya-pompadour.jpg' style='width:100%;height:100%;object-fit:cover;object-position:82% 28%;display:block;border-radius:50%'/></div><h3>Fajar Nugroho</h3><div class='role'>POMPADOUR & KLASIK</div><p>Ahli potongan klasik dan pompadour volume, rapi untuk acara.</p></div>
+<div class='barber'><div class='ava'><img alt='Foto Dimas Aditya, barber jenggot dan hot towel' loading='lazy' decoding='async' src='/assets/templates/img/barbershop-detail-cukur-rapi.jpg' style='width:100%;height:100%;object-fit:cover;object-position:50% 42%;display:block;border-radius:50%'/></div><h3>Dimas Aditya</h3><div class='role'>JENGGOT & HOT TOWEL</div><p>Detail cukur jenggot dan hot towel shave yang menenangkan.</p></div>
+</div></div></section>
+<section id='booking'><div class='wrap'><p class='kicker'>ANTREAN & BOOKING</p><h2>Pilih jam, datang tanpa antre</h2><p class='sub'>Booking slot lewat WhatsApp dan sebutkan barber favorit Anda. Kursi sudah kami siapkan saat Anda datang.</p><div class='slots'><span class='slot'><b>10.00</b></span><span class='slot'><b>13.00</b></span><span class='slot'><b>16.00</b></span><span class='slot'><b>19.00</b></span><span class='slot'><b>20.30</b></span></div><div class='steps'>
+<div class='step'><div class='no'>1</div><h3>Chat via WhatsApp</h3><p>Kirim gaya yang diinginkan, jam, dan nama barber pilihan Anda.</p></div>
+<div class='step'><div class='no'>2</div><h3>Konfirmasi Slot</h3><p>Kami balas konfirmasi slot dan estimasi durasi pengerjaan.</p></div>
+<div class='step'><div class='no'>3</div><h3>Datang & Santai</h3><p>Tiba di jam booking, langsung duduk &#8212; tanpa antre panjang.</p></div>
+</div><div style='text-align:center;margin-top:26px'><a class='btn gold' href='https://wa.me/62895390702571?text=Halo%20Demo%20Barbershop%2C%20saya%20mau%20booking%20slot%20potong.' rel='noopener' target='_blank'>Booking via WhatsApp</a></div></div></section>
+<section class='band' id='galeri'><div class='wrap'><p class='kicker'>GALERI HASIL POTONG</p><h2>Kerjaan tangan barber kami</h2><p class='sub'>Suasana dan detail hasil potongan di Demo Barbershop.</p><div class='gal'>
+<figure><img alt='Potongan presisi Demo Barbershop' src='/assets/templates/img/barbershop-potongan-presisi-demo-barbershop.jpg'/><figcaption>Potongan Presisi</figcaption></figure>
+<figure><img alt='Cukur jenggot dan hot towel' src='/assets/templates/img/barbershop-cukur-jenggot-dan-hot-towel.jpg'/><figcaption>Cukur Jenggot & Hot Towel</figcaption></figure>
+<figure><img alt='Area tunggu premium barbershop' loading='lazy' decoding='async' src='/assets/templates/img/barbershop-galeri-area-tunggu.jpg'/><figcaption>Area Tunggu Premium</figcaption></figure>
+<figure><img alt='Detail cukur rapi' loading='lazy' decoding='async' src='/assets/templates/img/barbershop-detail-cukur-rapi.jpg'/><figcaption>Detail Cukur Rapi</figcaption></figure>
+</div></div></section>
+<section id='produk'><div class='wrap'><p class='kicker'>PRODUK POMADE</p><h2>Styling di rumah semudah di barbershop</h2><p class='sub'>Pomade dan styling pilihan barber kami, bisa dibeli langsung atau lewat WhatsApp.</p><div class='grid3'>
+<div class='produk'><img class='card-photo' alt='Kaleng matte pomade terbuka di barbershop' loading='eager' fetchpriority='high' decoding='async' src='/assets/templates/img/barbershop-produk-matte-pomade-label.jpg'/><h3>Matte Pomade</h3><p>Hold kuat, hasil matte natural. Cocok untuk fade dan undercut.</p><span class='price'>Rp45.000<small>/pcs</small></span><div style='margin-top:14px'><a class='btn ghost' href='https://wa.me/62895390702571?text=Halo%20Demo%20Barbershop%2C%20saya%20mau%20pesan%20Matte%20Pomade.' rel='noopener' target='_blank'>Pesan via WhatsApp</a></div></div>
+<div class='produk'><img class='card-photo' alt='Botol oil based pomade amber di barbershop' loading='lazy' decoding='async' src='/assets/templates/img/barbershop-produk-oil-pomade-label.jpg'/><h3>Oil Based Pomade</h3><p>Kilau basah klasik untuk pompadour dan slick back.</p><span class='price'>Rp55.000<small>/pcs</small></span><div style='margin-top:14px'><a class='btn ghost' href='https://wa.me/62895390702571?text=Halo%20Demo%20Barbershop%2C%20saya%20mau%20pesan%20Oil%20Based%20Pomade.' rel='noopener' target='_blank'>Pesan via WhatsApp</a></div></div>
+<div class='produk'><img class='card-photo' alt='Botol hair powder shaker di barbershop' loading='lazy' decoding='async' src='/assets/templates/img/barbershop-produk-hair-powder-label.jpg'/><h3>Hair Powder</h3><p>Volume instan tanpa lengket, untuk rambut tipis dan lepek.</p><span class='price'>Rp40.000<small>/pcs</small></span><div style='margin-top:14px'><a class='btn ghost' href='https://wa.me/62895390702571?text=Halo%20Demo%20Barbershop%2C%20saya%20mau%20pesan%20Hair%20Powder.' rel='noopener' target='_blank'>Pesan via WhatsApp</a></div></div>
+</div></div></section>
+<section id='testimoni'><div class='wrap'><p class='kicker'>TESTIMONI PELANGGAN</p><h2>Kata mereka</h2><p class='sub'>Penilaian pelanggan yang puas dengan potongan kami.</p><div class='grid3'>
+<div class='testi'><div class='stars'>&#9733;&#9733;&#9733;&#9733;&#9733;</div><p>&#8220;Fade-nya paling rapi yang pernah saya coba di Magelang. Barbernya paham bentuk wajah.&#8221;</p><b>Raka Aditama</b><br/><small>Pelanggan dari Magelang</small></div>
+<div class='testi'><div class='stars'>&#9733;&#9733;&#9733;&#9733;&#9733;</div><p>&#8220;Hot towel shave-nya juara, berasa treatment beneran. Booking jam 19.00 selalu pas.&#8221;</p><b>Bimo Prasetyo</b><br/><small>Pelanggan dari Secang</small></div>
+<div class='testi'><div class='stars'>&#9733;&#9733;&#9733;&#9733;&#9733;</div><p>&#8220;Pompadour untuk lamaran hasilnya elegan banget. Difoto juga rapi. Recommended!&#8221;</p><b>Galih Ramadhan</b><br/><small>Pelanggan dari Mertoyudan</small></div>
+</div></div></section>
+<section id='lokasi' style='padding-top:0'><div class='wrap'><p class='kicker'>LOKASI & JAM BUKA</p><h2>Mampir ke barbershop kami</h2><p class='sub'>Datang langsung atau booking slot dulu lewat WhatsApp &#8212; kami tunggu kedatangannya.</p><div class='split'>
+<div class='panel'><h3>Alamat Barbershop</h3><p>Jl. Merdeka No. 27<br/>Magelang, Jawa Tengah 56111<br/>(Dekat pusat kota Magelang)</p><a class='btn ghost' href='https://www.google.com/maps/search/?api=1&query=Demo+Barbershop%2C+Jl.+Merdeka+No.+27%2C+Magelang%2C+Jawa+Tengah+56111' rel='noopener' target='_blank'>Buka di Google Maps</a></div>
+<div class='panel darkp'><h3>Jam Buka</h3><ul class='hours'><li><span>Senin &#8211; Jumat</span><b>10.00 &#8211; 22.00</b></li><li><span>Sabtu &#8211; Minggu</span><b>10.00 &#8211; 22.00</b></li><li><span>Booking terakhir</span><b>20.30 WIB</b></li></ul></div>
+</div><div class='cta-band'><div><h2>Mau tampil beda hari ini?</h2><p>Chat via WhatsApp: 0895-3907-02571 &#8212; pilih gaya dan barber favorit Anda.</p></div><a class='btn gold' href='https://wa.me/62895390702571?text=Halo%20Demo%20Barbershop%2C%20saya%20mau%20booking%20potong.' rel='noopener' target='_blank'>Booking via WhatsApp</a></div></div></section>
+<section id='faq' style='padding-top:0'><div class='wrap'><p class='kicker'>PERTANYAAN UMUM</p><h2>Sering ditanyakan</h2><p class='sub'>Tidak menemukan jawaban? Chat via WhatsApp dengan kami, siap membantu.</p><div class='faq-list'>
+<details><summary>Perlu booking dulu atau bisa langsung datang?</summary><p>Keduanya bisa. Booking lewat WhatsApp membuat Anda tidak perlu antre dan bisa memilih jam serta barber, tapi walk-in tetap kami layani selama kursi kosong. Jam buka setiap hari 10.00–22.00 WIB.</p></details>
+<details><summary>Apakah bisa pilih barber tertentu?</summary><p>Bisa. Sebutkan nama barber saat booking (Rizky, Fajar, atau Dimas), kami usahakan sesuai jadwalnya. Bila barber pilihan berhalangan, admin mengabari Anda untuk memilih jam lain atau barber lain sebelum datang.</p></details>
+<details><summary>Berapa lama satu kali potong?</summary><p>Potong rambut sekitar 30–45 menit termasuk konsultasi gaya dan finishing. Paket Gentleman dengan cukur jenggot dan hot towel sekitar 75 menit, jadi sediakan waktu lebih longgar untuk paket itu.</p></details>
+<details><summary>Apakah melayani potong anak?</summary><p>Ada. Potong anak usia 5–12 tahun Rp25.000, dikerjakan dengan sabar oleh barber berpengalaman dan didampingi orang tua. Booking dulu disarankan agar anak tidak menunggu antrean panjang.</p></details>
+<details><summary>Bagaimana cara membayar?</summary><p>Pembayaran mudah: tunai, transfer, atau QRIS langsung di barbershop setelah selesai. Produk styling yang dibeli di tempat juga bisa dibayar sekalian dalam satu transaksi.</p></details>
+<details><summary>Bagaimana cara mengubah atau membatalkan booking?</summary><p>Chat WhatsApp maks 2 jam sebelum jadwal booking agar slot bisa dialihkan ke pelanggan lain, sebutkan nama dan jam booking Anda. Bila terlambat lebih dari 15 menit, jadwal bisa digeser mengikuti antrean agar pelanggan lain tidak ikut menunggu.</p></details>
+<details><summary>Apakah booking perlu DP?</summary><p>Booking potong reguler tidak perlu DP, cukup nama dan jam kedatangan. Paket rombongan atau panggilan khusus bisa diminta DP 30% untuk mengunci jadwal dan dikurangkan dari total; batal maks 1 hari sebelum hari H DP kembali penuh atau bisa dijadwal ulang.</p></details>
+<details><summary>Bagaimana garansi hasil potong dan produk?</summary><p>Hasil potong yang kurang rapi diperbaiki gratis maks 3 hari kalender sesudah potong, dan produk salah kirim atau segel rusak diganti maks 7 hari kalender sejak diterima sesuai syarat dan hasil pemeriksaan. Lapor lewat WhatsApp dan sertakan foto; rincian lengkap ada di <a href='/garansi'>halaman Garansi</a>.</p></details>
+<details><summary>Berapa ongkir kirim produk dan apa syarat gratis ongkir?</summary><p>Ongkir area utama Rp10.000 per pesanan (estimasi tiba 1–2 hari kerja), luar area utama Rp20.000 per pesanan (estimasi 2–4 hari kerja). Gratis ongkir area utama bila subtotal produk fisik yang dikirim mencapai min Rp150.000 dalam satu pesanan; layanan/paket di tempat tidak dihitung. Luar area utama tidak dapat gratis ongkir berapa pun belanja Anda. Ambil sendiri di barbershop Rp0. Tarif lengkap ada di <a href='/ongkir'>halaman Ongkir &amp; Pengiriman</a>.</p></details>
+<details><summary>Apa batas waktu booking terakhir?</summary><p>Booking hari yang sama diterima selama slot kosong. Slot potong terakhir mulai pukul 20.30 WIB agar selesai sebelum tutup pukul 22.00 WIB; untuk Paket Gentleman yang lebih lama, slot terakhir lebih awal dan dikonfirmasi admin saat booking.</p></details>
+</div><p class='cms-faq-see-all' style='text-align:center;margin:24px 0 0'><a href='/faq' style='display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 24px;border-radius:999px;border:2px solid currentColor;color:inherit;font-weight:900;text-decoration:none;box-sizing:border-box'>Lihat semua FAQ (10 pertanyaan) →</a></p></div></section>
+</main>
+<div class='main-posts'><div class='no-items section' id='main'></div></div>
+<footer class='site'><div class='wrap'><div class='foot-grid'><div><h2>Demo Barbershop</h2><p>Barbershop di Magelang dengan potongan presisi dan layanan hot towel yang menenangkan.</p><div class='foot-contact-col'><p>&#128205; Jl. Merdeka No. 27, Magelang, Jawa Tengah 56111</p><p>&#128336; Jam buka: Setiap hari 10.00&#8211;22.00 WIB</p><p>&#9993;&#65039; halo@demo-barbershop.example.com</p></div><div class='social'><a aria-label='Instagram' href='#'><svg fill='none' stroke='currentColor' stroke-width='1.8' viewBox='0 0 24 24'><rect height='18' rx='5' width='18' x='3' y='3'></rect><circle cx='12' cy='12' r='4'></circle><circle cx='17.2' cy='6.8' fill='currentColor' r='1.1' stroke='none'></circle></svg></a><a aria-label='Facebook' href='#'><svg fill='currentColor' viewBox='0 0 24 24'><path d='M13.6 21v-6.8h2.3l.4-2.9h-2.7V9.4c0-.8.3-1.4 1.5-1.4h1.3V5.4c-.3 0-1.1-.1-2-.1-2 0-3.3 1.2-3.3 3.4v2.6H8.8v2.9h2.3V21h2.5z'></path></svg></a><a aria-label='TikTok' href='#'><svg fill='currentColor' viewBox='0 0 24 24'><path d='M16.7 3c.4 2 1.7 3.4 3.8 3.7v3c-1.5 0-2.9-.5-3.8-1.2v6.3c0 3.3-2.4 5.7-5.6 5.7-3 0-5.4-2.4-5.4-5.4 0-3.1 2.5-5.6 5.8-5.5v3.1c-1.4-.3-2.7.8-2.7 2.3 0 1.4 1 2.4 2.4 2.4 1.5 0 2.6-1.1 2.6-3V3h2.9z'></path></svg></a><a aria-label='WhatsApp' href='https://wa.me/62895390702571' rel='noopener' target='_blank'><svg fill='currentColor' viewBox='0 0 24 24'><path d='M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm0 16.3c-1.5 0-3-.4-4.2-1.2l-.3-.2-2.7.7.7-2.6-.2-.3A7.3 7.3 0 1 1 12 19.3zm4-5.4c-.2-.1-1.3-.7-1.5-.7-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6 6 0 0 1-1.8-1.1 6.7 6.7 0 0 1-1.2-1.5c-.1-.2 0-.4.1-.5l.4-.4c.1-.2.1-.4 0-.5l-.7-1.6c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.9.9-1.1 2.2-.2 3.9a12.6 12.6 0 0 0 4.6 4c1.7.8 2.4.9 3.2.7.5-.1 1.3-.5 1.5-1 .2-.5.2-.9.1-1-.1-.1-.2-.1-.4-.2z'></path></svg></a></div></div></div><p class='copyright'>&#169; <span id='tahun'>2026</span> Demo Barbershop &#8212; Powered by <a href='https://www.masaan.id' rel='noopener noreferrer' target='_blank'>Mas Aan</a></p></div></footer>
+<nav class='bnav'><a href='#beranda'><svg fill='none' stroke='currentColor' stroke-width='1.8' viewBox='0 0 24 24'><path d='M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z'></path></svg>Beranda</a><a href='#gaya'><svg fill='none' stroke='currentColor' stroke-width='1.8' viewBox='0 0 24 24'><circle cx='6' cy='6' r='3'></circle><circle cx='6' cy='18' r='3'></circle><path d='M20 4L8.6 15.4M14.5 14.5L20 20M8.6 8.6L12 12'></path></svg>Gaya</a><a href='#harga'><svg fill='none' stroke='currentColor' stroke-width='1.8' viewBox='0 0 24 24'><path d='M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z'></path><circle cx='7.5' cy='7.5' fill='currentColor' r='1.3' stroke='none'></circle></svg>Harga</a><a class='hot' href='#booking'><svg fill='none' stroke='currentColor' stroke-width='1.8' viewBox='0 0 24 24'><rect height='16' rx='2' width='18' x='3' y='5'></rect><path d='M3 10h18M8 3v4M16 3v4'></path></svg>Booking</a><a href='#lokasi'><svg fill='none' stroke='currentColor' stroke-width='1.8' viewBox='0 0 24 24'><path d='M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z'></path><circle cx='12' cy='10' r='2.6'></circle></svg>Kontak</a></nav>
+<script>//<![CDATA[
+document.getElementById('tahun').textContent=new Date().getFullYear();
+//]]></script>
+
+
+
+</body>
+</html>

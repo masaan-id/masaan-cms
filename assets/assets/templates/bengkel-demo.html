@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<head>
+
+<meta charset='utf-8'/>
+<meta content='width=device-width, initial-scale=1' name='viewport'/>
+<title>Demo Bengkel &#8212; Bengkel Mobil Magelang</title>
+<meta content='Demo Bengkel: bengkel mobil Magelang — servis oli, ban, tune-up, booking via WhatsApp.' name='description'/>
+<style id='page-skin-1' type='text/css'>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#f4f5f7;background:#17191c;line-height:1.6;overflow-x:hidden}
+img{max-width:100%;display:block}
+a{text-decoration:none;color:inherit}
+.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+.topbar{background:#101215;color:#a9b0b8;font-size:13px;padding:8px 0}
+.topbar .wrap{display:flex;justify-content:space-between;gap:8px 20px;flex-wrap:nowrap}.topbar .wrap>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pill{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.topbar b{color:#ff8c3b}
+header.site{position:sticky;top:0;z-index:60;background:#17191c;border-bottom:1px solid #30353d;box-shadow:none}
+.nav{display:flex;align-items:center;gap:18px;padding-top:14px;padding-bottom:14px;position:relative}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 auto}
+.mark{width:46px;height:46px;background:#ff7a18;color:#201005;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;border-radius:13px;box-shadow:none}
+.brand .t1{display:block;font-weight:800;font-size:20px;line-height:1.15;color:#ffffff}
+.brand .t2{display:block;font-size:10.5px;letter-spacing:.18em;color:#ff8c3b;font-weight:700}
+.links{display:flex;gap:6px 16px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.links a{font-weight:600;font-size:15px;color:#c9ced4;padding:10px 6px;min-height:44px;display:inline-flex;align-items:center;white-space:normal}
+.links a:hover{color:#ff8c3b}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:#ff7a18;color:#201005;font-weight:700;padding:12px 20px;border-radius:999px;box-shadow:none;transition:transform .2s ease;white-space:normal;text-align:center;min-height:44px}
+.btn.ghost{background:#202329;color:#f4f5f7;border:1px solid #3a4048;box-shadow:none}
+.btn.light{background:#ffffff;color:#17191c;box-shadow:none}
+.nav-toggle{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.burger{display:none}
+.hero{position:relative;color:#ffffff;overflow:hidden}
+.hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero-shade{display:none}
+.hero-inner{position:relative;padding:96px 20px 84px}
+.hero-inner .in{max-width:680px;background:#14161a;border-radius:22px;padding:28px;margin:-28px}.hero .btn.ghost{color:#14161a!important}
+.pill{display:inline-block;background:rgba(255,122,24,.14);border:1px solid rgba(255,122,24,.55);color:#ffd9bd;font-size:12px;font-weight:700;letter-spacing:.16em;padding:7px 14px;border-radius:999px}
+.hero h1{font-size:clamp(34px,5.2vw,56px);line-height:1.08;margin:18px 0 14px;letter-spacing:-.02em}
+.hero p{font-size:17px;color:#d6dae0;max-width:560px;margin:0 0 26px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap}
+.stats{display:flex;gap:36px;margin-top:38px;flex-wrap:wrap}
+.stats b{display:block;font-size:24px;line-height:1.1}
+.stats span{font-size:11px;letter-spacing:.13em;color:#c7ced6;font-weight:700}
+section{padding:76px 0}
+section[id]{scroll-margin-top:96px}
+.kicker{color:#ff8c3b;font-weight:800;letter-spacing:.18em;font-size:12px;text-align:center}
+h2{font-size:clamp(26px,3.6vw,38px);line-height:1.15;text-align:center;margin:10px 0 12px;color:#f7f8fa;letter-spacing:-.015em}
+.sub{text-align:center;color:#a9b0b8;max-width:640px;margin:0 auto 38px}
+.band{background:#1c1f24}
+.svc{display:flex;flex-direction:column;gap:18px;max-width:920px;margin:0 auto}
+.svc-row{display:flex;gap:22px;background:#202329;border:1px solid #30353d;border-radius:22px;padding:16px;align-items:center;box-shadow:none;transition:transform .2s ease}
+.svc-row .ph{width:220px;height:150px;flex-shrink:0;border-radius:16px;overflow:hidden}
+.svc-row .ph img{width:100%;height:100%;object-fit:cover}
+.svc-row h3{margin:0 0 6px;color:#ffffff;font-size:20px}
+.svc-row p{margin:0 0 10px;color:#a9b0b8;font-size:15px}
+.price{font-weight:800;color:#ff8c3b;font-size:17px}
+.tag{display:inline-block;background:rgba(255,122,24,.14);color:#ffa25e;font-size:11px;font-weight:800;letter-spacing:.12em;padding:4px 10px;border-radius:999px;margin-bottom:8px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.feat{background:#202329;border:1px solid #30353d;border-radius:22px;padding:24px}
+.feat .icon{width:46px;height:46px;border-radius:13px;background:rgba(255,122,24,.14);color:#ffa25e;display:flex;align-items:center;justify-content:center;font-weight:800;margin-bottom:14px}
+.feat{overflow:hidden}.feat-photo{max-width:none;width:calc(100% + 48px);height:158px;object-fit:cover;display:block;margin:-24px -24px 16px;background:#2a2f36}
+@media(max-width:760px){.feat-photo{max-width:none;width:calc(100% + 36px);margin:-18px -18px 14px;height:180px}}
+.feat h3{margin:0 0 8px;color:#ffffff;font-size:18px}
+.feat p{margin:0;color:#a9b0b8;font-size:15px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.paket{background:#202329;border:1px solid #30353d;border-radius:24px;padding:28px}
+.paket.pop{border:2px solid #ff7a18;box-shadow:none}
+.paket h3{color:#ffffff;margin:6px 0 4px;font-size:21px}
+.harga{font-size:26px;font-weight:800;color:#ff8c3b}
+.harga small{font-size:13px;color:#a9b0b8;font-weight:600}
+.paket ul{padding-left:18px;color:#c9ced4;margin:14px 0 18px}
+.paket li{margin:6px 0}
+.paket .btn{width:100%}
+.paket .cms-home-duration,.paket .cms-home-rating,.paket .cms-home-stock-line{color:#f2f7f4 !important}
+.paket .harga small{color:#e2ede6 !important}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.gal figure{margin:0;background:#202329;border:1px solid #30353d;border-radius:20px;overflow:hidden}
+.gal img{width:100%;height:210px;object-fit:cover}
+.gal figcaption{color:#f4f5f7;padding:11px 14px;font-weight:600;font-size:14px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.step{background:#202329;border:1px solid #30353d;border-radius:22px;padding:26px}
+.step .no{width:44px;height:44px;border-radius:12px;background:#ff7a18;color:#201005;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;margin-bottom:14px}
+.step h3{margin:0 0 8px;color:#ffffff}
+.step p{margin:0;color:#a9b0b8;font-size:15px}
+.testi{background:#202329;border:1px solid #30353d;border-radius:22px;padding:24px}
+.stars{color:#ffb020;letter-spacing:2px}
+.testi p{color:#c9ced4}
+.testi b{color:#ffffff}
+.testi small{color:#a9b0b8}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.panel{background:#23262c;border:1px solid #30353d;border-radius:22px;padding:28px}
+.panel h3{margin-top:0;color:#ffffff}
+.panel p{color:#c9ced4}
+.panel.darkp{background:#101215;color:#c9ced4}
+.panel.darkp h3{color:#ffffff}
+.hours{list-style:none;padding:0;margin:0}
+.hours li{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid rgba(255,255,255,.14);padding:9px 0}
+.hours li:last-child{border-bottom:none}
+.cta-band{background:#b34a00;color:#ffffff;border-radius:28px;padding:36px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-top:22px}
+.cta-band h2{color:#ffffff;text-align:left;margin:0 0 6px}
+.cta-band p{margin:0;color:#ffffff}
+.faq-list{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+details{background:#202329;border:1px solid #30353d;border-radius:16px;padding:16px 20px}
+summary{font-weight:700;color:#ffffff;cursor:pointer}
+details p{color:#a9b0b8;margin:10px 0 4px}
+footer.site{background:#0c0d0f;color:#a9b0b8;padding:56px 0 0}
+.foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:32px}
+.foot-grid h2,.foot-grid h4{color:#ffffff;margin:0 0 14px;font-size:16px}
+.foot-grid a{display:block;padding:5px 0;color:#a9b0b8}
+.foot-grid a:hover{color:#ffffff}
+.demo-box{display:none;border:1px solid #33383f;border-radius:14px;padding:14px 16px;color:#c9ced4}
+.demo-box b{color:#ffffff}
+.copyright{border-top:1px solid #262a30;margin-top:36px;padding:18px 0;font-size:14px}
+.copyright span:last-of-type{float:right}
+.copyright a{color:#ff8c3b;font-weight:700}
+.main-posts{display:none!important}
+.wa-float{position:fixed;right:18px;bottom:18px;z-index:70;background:#ff7a18;color:#201005;font-weight:800;padding:14px 20px;border-radius:999px;box-shadow:none}
+@media(hover:hover){.svc-row:hover{transform:translateY(-3px)}.btn:hover{transform:translateY(-2px)}}
+@media(max-width:1024px){
+.grid4{grid-template-columns:repeat(2,1fr)}
+.gal{grid-template-columns:repeat(2,1fr)}
+.grid3{grid-template-columns:1fr;max-width:560px;margin:0 auto}
+.svc-row .ph{width:180px;height:140px}
+.nav>.btn{margin-left:auto}
+.links{display:flex;position:absolute;top:calc(100% + 8px);left:4%;right:4%;background:#202329;border:1px solid #30353d;border-radius:22px;overflow:hidden;box-shadow:none;flex-direction:column;align-items:stretch;gap:0;padding:8px 4% 12px;opacity:0;visibility:hidden;transform:translateY(-6px);pointer-events:none;transition:opacity .25s ease,transform .25s ease,visibility .25s ease;z-index:40}
+.links a{padding:13px 10px;border-bottom:1px solid #2c3138;font-size:15px;color:#f4f5f7;min-height:52px;display:flex;align-items:center}
+.links a:last-child{border-bottom:none}
+.nav-toggle:checked~.links{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+.burger{display:flex!important;flex-shrink:0;flex-direction:column;gap:5px;align-items:center;justify-content:center;width:46px;height:46px;background:#ff7a18;border:none;border-radius:14px;box-shadow:none;cursor:pointer}
+.burger span{display:block;width:24px;height:3.5px;background:#ffffff;border-radius:3px;transition:transform .25s ease,opacity .25s ease}
+.nav-toggle:checked~.burger{background:#ff7a18;border:none}
+.nav-toggle:checked~.burger span:nth-child(1){transform:translateY(8.5px) rotate(45deg)}
+.nav-toggle:checked~.burger span:nth-child(2){opacity:0}
+.nav-toggle:checked~.burger span:nth-child(3){transform:translateY(-8.5px) rotate(-45deg)}
+}
+.hero{border-bottom-left-radius:20px;border-bottom-right-radius:20px}
+.band{border-radius:44px;margin-left:14px;margin-right:14px}
+footer.site{border-top-left-radius:20px;border-top-right-radius:20px}
+.bnav{display:none}
+@media(max-width:760px){.bnav{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:65;background:rgba(28,31,36,.96);border:1px solid #30353d;border-radius:22px;box-shadow:none;padding:8px 4px;justify-content:space-around}.bnav a{color:#c9ced4;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 8px;border-radius:14px;text-align:center}.bnav a.hot{background:#ff7a18;color:#201005}.bnav svg{width:20px;height:20px;display:block}body{padding-bottom:86px}.wa-float{bottom:100px}}
+.social{display:flex;gap:10px;margin-top:16px}
+.social a{width:38px;height:38px;border-radius:12px;background:#262a30;border:1px solid #3a4048;display:flex;align-items:center;justify-content:center;color:#f4f5f7}
+.social a:hover{background:#ff7a18;color:#201005}
+.social svg{width:18px;height:18px;display:block}
+@media(max-width:760px){
+section{padding:60px 0}
+section[id]{scroll-margin-top:165px}
+.hero-inner{padding:64px 20px}
+.svc-row{flex-direction:column;align-items:stretch}
+.svc-row .ph{width:100%;height:190px}
+.grid4,.gal,.steps,.split{grid-template-columns:1fr}
+.foot-grid{grid-template-columns:1fr}
+.cta-band{padding:26px}
+.nav{flex-wrap:wrap}
+.nav .brand{order:1;flex:1 1 auto!important;min-width:0;padding-right:64px}
+.burger{order:2;margin-left:auto;position:absolute;right:20px;top:9px;width:40px;height:40px;z-index:50}
+.nav>.btn{order:3;flex:1 1 100%!important;margin-top:10px!important;text-align:center}
+.topbar .wrap{justify-content:center;text-align:center}
+.copyright span:last-of-type{float:none;display:block;margin-top:4px}
+.band{margin-left:0;margin-right:0;border-radius:32px}
+.hero{border-bottom-left-radius:18px;border-bottom-right-radius:18px}
+footer.site{border-top-left-radius:32px;border-top-right-radius:32px}
+}
+@media(max-width:420px){
+.hero-cta .btn{flex:1 1 100%}
+.stats{gap:22px}
+}
+/* skala ringkas */
+.topbar{font-size:12px;padding:9px 0}
+.nav{gap:14px;padding-top:11px;padding-bottom:11px}
+.mark{width:42px;height:42px;font-size:17px;border-radius:12px}
+.brand .t1{font-size:18px}
+.btn{padding:10px 18px;font-size:15px}
+.hero-inner{padding:72px 20px 64px}
+.pill{font-size:11px;padding:6px 12px}
+.hero h1{font-size:clamp(30px,4.4vw,46px);margin:14px 0 12px}
+.hero p{font-size:15.5px;margin:0 0 22px}
+.stats{gap:30px;margin-top:28px}
+.stats b{font-size:20px}
+section{padding:60px 0}
+h2{font-size:clamp(24px,3.2vw,32px)}
+.sub{margin:0 auto 30px}
+.svc-row .ph{width:190px;height:130px}
+.svc-row h3{font-size:18px}
+.feat{padding:20px}
+.feat .icon{width:42px;height:42px}
+.feat h3{font-size:17px}
+.paket{padding:24px}
+.harga{font-size:23px}
+.gal img{height:180px}
+.step{padding:22px}
+.testi{padding:20px}
+.panel{padding:24px}
+.cta-band{padding:28px}
+footer.site{padding-top:44px}
+.wa-float{padding:11px 17px;font-size:15px}
+.social a{width:36px;height:36px}
+@media(max-width:1024px){.burger{width:42px;height:42px}.svc-row .ph{width:165px;height:125px}}
+@media(max-width:760px){section{padding:48px 0}.hero-inner{padding:52px 20px}.svc-row .ph{height:170px}.cta-band{padding:24px}.topbar .wrap{gap:2px 14px}.bnav{padding:6px 4px}.bnav a{font-size:10.5px;padding:5px 7px}.bnav svg{width:18px;height:18px}body{padding-bottom:78px}.wa-float{bottom:92px}}
+/* section khas bengkel */
+.antrean{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.slot{background:#202329;border:1px solid #30353d;border-radius:18px;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.slot b{color:#ffffff;font-size:18px}
+.slot small{display:block;color:#a9b0b8}
+.st{font-size:11px;font-weight:800;letter-spacing:.1em;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.st.full{background:rgba(255,255,255,.08);color:#9aa3ad}
+.st.open{background:rgba(255,122,24,.16);color:#ffa25e}
+.chk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.chk{background:#202329;border:1px solid #30353d;border-radius:22px;padding:22px}
+.chk h3{color:#ffffff;margin:0 0 12px;font-size:17px}
+.chk ul{list-style:none;padding:0;margin:0;color:#c9ced4;font-size:14.5px}
+.chk li{padding:6px 0;border-bottom:1px solid #2c3138}
+.chk li:last-child{border-bottom:none}
+.chk li:before{content:'\2713 ';color:#ff8c3b;font-weight:800}
+.gejala{display:flex;flex-direction:column;gap:14px;max-width:920px;margin:0 auto}
+.geo{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#202329;border:1px solid #30353d;border-radius:18px;padding:16px 20px;flex-wrap:wrap}
+.geo h3{margin:0;color:#ffffff;font-size:17px}
+.geo p{margin:4px 0 0;color:#a9b0b8;font-size:14.5px}
+.geo .price{white-space:nowrap}
+.garansi{background:#23262c;border:1px solid #3a4048;border-radius:24px;padding:28px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px}
+.garansi h3{color:#ffffff;margin:0 0 6px;font-size:17px}
+.garansi p{color:#a9b0b8;margin:0;font-size:14.5px}
+.mek{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.mek-card{background:#202329;border:1px solid #30353d;border-radius:22px;padding:24px;text-align:center}
+.ava{overflow:hidden;width:64px;height:64px;border-radius:50%;background:#ff7a18;color:#201005;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;margin:0 auto 14px}
+.mek-card h3{color:#ffffff;margin:0 0 4px}
+.mek-card .role{color:#ff8c3b;font-weight:700;font-size:12.5px;letter-spacing:.08em}
+.mek-card p{color:#a9b0b8;font-size:14.5px}
+.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:1024px){.antrean,.chk-grid,.garansi,.mek,.tl{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+.topbar{font-size:11px;padding:9px 0}
+.topbar .wrap{flex-wrap:nowrap;justify-content:center;gap:8px}
+.topbar .wrap span:first-child{display:none}
+.nav{padding-top:9px;padding-bottom:9px;gap:10px}
+.mark{width:40px;height:40px;font-size:16px}
+.brand .t1{font-size:17px}
+.btn{padding:9px 16px;font-size:14px}
+section{padding:40px 0}
+.hero-inner{padding:40px 16px 44px}
+.hero h1{font-size:clamp(26px,8vw,32px);margin:12px 0 10px}
+.hero p{font-size:14px;margin:0 0 18px}
+.stats{gap:20px;margin-top:20px}
+.stats b{font-size:17px}
+.stats span{font-size:10.5px}
+h2{font-size:23px}
+.sub{font-size:14px;margin:0 auto 22px}
+.svc-row{padding:12px}
+.svc-row .ph{height:150px}
+.feat,.step,.testi{padding:18px}
+.paket{padding:20px}
+.harga{font-size:21px}
+.gal img{height:150px}
+.panel{padding:20px}
+.cta-band{padding:22px}
+.wa-float{padding:10px 15px;font-size:14px;bottom:84px}
+body{padding-bottom:72px}
+.bnav{padding:5px 4px;left:8px;right:8px;bottom:8px}
+.bnav a{font-size:10px;padding:4px 6px;gap:2px}
+.bnav svg{width:17px;height:17px}
+footer.site{padding-top:36px}
+.geo{padding:14px 16px}
+.slot{padding:13px 14px}
+.chk{padding:18px}
+.garansi{padding:20px}
+.mek-card{padding:20px}
+.antrean,.chk-grid,.garansi,.mek,.tl{grid-template-columns:1fr}
+}
+
+
+/* Spasi topbar: teks tidak menempel tepi/bertabrakan di HP kecil,
+   baris kedua terbaca rapi, desktop tetap sejajar kiri-kanan. */
+.topbar{line-height:1.45}
+.topbar .wrap{align-items:center;row-gap:2px}
+.topbar .wrap span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .topbar{padding:9px 0}
+ .topbar .wrap{flex-wrap:wrap;justify-content:center;text-align:center;gap:2px 10px;padding-left:14px;padding-right:14px}
+ .topbar .wrap span{max-width:100%}
+}
+
+/* ===== Detailing header/footer (audit front-end 19 Des 2026) =====
+   Desktop: baris 1 brand sejajar tombol WA, baris 2 menu di tengah
+   dengan garis pemisah + jarak jelas dari brand (tidak menempel,
+   tidak wrap acak menambah padding). Tablet/HP: satu baris
+   brand + WA ringkas + burger sejajar; panel menu melayang dengan
+   jarak 14px dari header, tidak menempel background header. */
+@media(min-width:1025px){
+ .nav{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand btn" "links links";align-items:center;column-gap:24px;row-gap:0;padding-top:13px;padding-bottom:7px}
+ .nav .brand{grid-area:brand;justify-self:start}
+ .nav>.btn{grid-area:btn;justify-self:end;margin:0!important;white-space:nowrap;padding:11px 20px}
+ .nav .links{grid-area:links;justify-self:center;margin:12px 0 0;padding:9px 0 5px;border-top:1px solid rgba(140,140,140,.24);display:flex;flex-wrap:nowrap;justify-content:center;gap:2px 24px}
+ .nav .links a{font-size:14px;padding:8px 2px;min-height:40px;white-space:nowrap}
+}
+@media(max-width:1024px){
+ .nav .links{top:calc(100% + 14px);left:16px;right:16px;padding:10px 18px 14px;border-radius:22px}
+ .nav .links a{padding:13px 6px}
+}
+@media(max-width:760px){
+ .nav{display:flex;flex-wrap:nowrap;align-items:center;gap:9px;padding-top:10px;padding-bottom:10px}
+ .nav .brand{order:1;flex:1 1 auto!important;min-width:0;padding-right:0}
+ .nav>.btn{order:2;flex:0 0 auto!important;margin:0!important;padding:9px 13px;font-size:13px;white-space:nowrap;text-align:center}
+ .burger{order:3;position:static;margin-left:0;width:40px;height:40px;flex:0 0 auto}
+ .mark{width:38px;height:38px}
+ .brand .t1{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:560px){.brand .t2{display:none}}
+footer.site .foot-grid{gap:28px 36px}
+footer.site .copyright{margin-top:26px;padding-top:18px}
+
+/* ===== Presisi header desktop (audit 959a099f) =====
+   Pusat teks brand = pusat tombol WA persis (min-height sama,
+   line-height rapat), garis pemisah selebar container brand-tombol,
+   menu tengah disengaja konsisten semua niche, header ringkas. */
+.topbar{padding-top:9px;padding-bottom:9px}
+.brand .t1{line-height:1.12}
+.brand .t2{line-height:1.3;margin-top:2px}
+@media(min-width:1025px){
+ .nav{padding-top:10px;padding-bottom:4px;row-gap:0}
+ .nav .brand{min-height:44px;align-items:center}
+ .nav>.btn{min-height:44px;align-self:center;padding-top:10px;padding-bottom:10px}
+ .nav .links{justify-self:stretch;width:100%;box-sizing:border-box;justify-content:center;margin-top:9px;padding:7px 0 3px;gap:2px 20px;flex-wrap:nowrap}
+ .nav .links a{font-size:13.5px;padding:7px 2px;min-height:36px}
+}
+@media(min-width:1025px) and (max-width:1180px){
+ .nav .links{gap:2px 13px}
+ .nav .links a{font-size:12.5px}
+}
+
+/* ===== Band presisi (audit strip bawah header 19 Des 2026) =====
+   Band tidak menempel tepi layar di HP: margin sisi + radius lembut
+   seragam dengan desktop, jarak antar-section tetap bernapas. */
+@media(max-width:760px){.band{margin-left:10px;margin-right:10px}}
+/* fix49 teks kecil kontras + sticky manual */.brand .t2,.pill,.stats span,.tag,.st,.barber .role{font-size:12.5px!important;letter-spacing:.08em!important;opacity:1!important}.bnav a{font-size:11.5px!important;opacity:1!important}.topbar,.kicker{font-size:13px!important;opacity:1!important}section[id],article[id],form[id],input,select,textarea{scroll-margin-top:118px;scroll-margin-bottom:112px}/* fix89 jangkar FAQ tidak tertutup header lengket template */html{scroll-padding-bottom:112px}
+/*fix114b kartu tanpa garis*/.card{border:0!important}.pill,.badge,.chip,.slot{border-radius:9px!important}/*fix114 tanpa garis outline kontrol: tulisan bersih/latar lembut*/input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea{border:0!important;border-radius:14px!important;background:#eef3f8!important;box-shadow:none}button,.btn,a.btn,[role=button],.slot,.pill,.badge,.chip{border:0!important;border-radius:14px!important}.btn.ghost,a.btn.ghost,.btn.light{background:#eef3f8!important}input:focus,select:focus,textarea:focus{background:#e2ebf5!important;outline:none!important}button:focus-visible,.btn:focus-visible,a.btn:focus-visible{outline:none!important;background-image:rgba(217,164,65,.20)!important}.skl-tool,.skl-chip,.skl-cbtn,.skl-dbtn{border:0!important;border-radius:14px!important}@media(max-width:640px){.hero-inner{padding:170px 16px 30px}.hero-inner .in{margin:0;padding:20px}}
+/* fix215 penataan footer: judul+isi rata kiri sejajar, grid rapi semua perangkat */
+footer.site .foot-grid,footer .foot{align-items:start;text-align:left}
+footer.site .foot-grid h2,footer.site .foot-grid h3,footer.site .foot-grid h4,footer .foot h2,footer .foot h3{text-align:left;margin:0 0 12px}
+footer.site .foot-grid p,footer .foot p{margin:0 0 12px}
+footer.site .foot-grid a{padding:4px 0}
+footer.site .copyright,footer .copy{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;text-align:center}
+footer.site .copyright span:last-of-type{margin-left:0}
+@media(min-width:641px) and (max-width:1024px){footer.site .foot-grid{grid-template-columns:1.4fr 1fr 1fr;gap:24px}footer .foot{grid-template-columns:1fr 1fr;gap:24px 32px}}
+@media(max-width:640px){footer.site{padding-top:36px}footer.site .foot-grid,footer .foot{grid-template-columns:1fr;gap:22px}footer.site .copyright,footer .copy{margin-top:22px;padding-top:16px;padding-bottom:16px}}
+
+/* fix215 footer sederhana: tanpa kotak promosi panjang */
+footer .demo-box{display:none;display:none}
+
+footer.site .copyright a:last-child,footer .copy a:last-child{margin-left:0}
+</style>
+<noscript></noscript>
+
+
+
+</head>
+<body>
+<div class='topbar'><div class='wrap'><span>Jl. Jendral Sudirman No. 48, Magelang, Jawa Tengah 56111</span><span>Buka setiap hari <b>08.00&#8211;21.00 WIB</b> &#183; WhatsApp: <b>0895-3907-02571</b></span></div></div>
+<header class='site'><div class='wrap nav'><a class='brand' href='#beranda'><span class='mark'>DB</span><span><span class='t1'>Demo Bengkel</span><span class='t2'>BENGKEL MOBIL &#183; MAGELANG</span></span></a><input class='nav-toggle' id='navtoggle' type='checkbox' aria-label='Buka menu' aria-expanded='false'/><nav class='links' aria-label='Menu utama'><a href='#layanan'>Layanan</a><a href='#paket'>Paket Servis</a><a href='#galeri'>Galeri</a><a href='#booking'>Cara Booking</a><a href='#testimoni'>Testimoni</a><a href='/faq'>FAQ</a><a href='#lokasi'>Lokasi</a></nav><a class='btn' href='https://wa.me/62895390702571?text=Halo%20Demo%20Bengkel%2C%20saya%20mau%20booking%20servis.' rel='noopener' target='_blank'>Booking via WhatsApp</a><label class='burger' for='navtoggle' role='button' tabindex='0' aria-label='Buka menu' aria-expanded='false'><span></span><span></span><span></span></label></div></header>
+<section class='hero' id='beranda'><img alt='Bengkel mobil Demo Bengkel Magelang' class='hero-bg' src='/assets/templates/img/bengkel-bengkel-mobil-demo-bengkel-magelang.jpg'/><div class='hero-shade'></div><div class='wrap hero-inner'><div class='in'><span class='pill'>BENGKEL MOBIL &#183; MAGELANG</span><h1>Mobil sehat, perjalanan aman.</h1><p>Bengkel mobil di Magelang untuk servis oli, ban, tune-up, dan kelistrikan. Booking lewat WhatsApp &#8212; datang tanpa antre lama.</p><div class='hero-cta'><a class='btn light' href='https://wa.me/62895390702571?text=Halo%20Demo%20Bengkel%2C%20saya%20mau%20booking%20servis.' rel='noopener' target='_blank'>Booking via WhatsApp</a><a class='btn ghost' href='#layanan'>Lihat Layanan</a></div><div class='stats'><div><b>15+</b><span>TAHUN PENGALAMAN</span></div><div><b>4,7/5</b><span>PENILAIAN PELANGGAN</span></div><div><b>08&#8211;21</b><span>JAM BUKA WIB</span></div></div></div></div></section>
+<main>
+<section id='layanan'><div class='wrap'><p class='kicker'>LAYANAN KAMI</p><h2>Servis lengkap untuk mobil Anda</h2><p class='sub'>Pengerjaan rapi oleh mekanik berpengalaman, estimasi harga jelas sebelum mulai.</p><div class='svc'>
+<div class='svc-row'><div class='ph'><img alt='Servis oli mobil' src='/assets/templates/img/bengkel-produk-servis-oli.jpg'/></div><div><span class='tag'>PALING SERING</span><h3>Servis Oli & Filter</h3><p>Ganti oli mesin, cek filter oli, dan periksa level oli mobil. Cepat dan rapi.</p><span class='price'>Mulai Rp75.000</span></div></div>
+<div class='svc-row'><div class='ph'><img alt='Servis ban dan rem mobil' src='/assets/templates/img/bengkel-produk-ban-rem.jpg'/></div><div><span class='tag'>FAVORIT</span><h3>Ban, Rem & Kaki-Kaki</h3><p>Ganti ban mobil, kampas rem, spooring-balancing, sampai cek kaki-kaki.</p><span class='price'>Mulai Rp50.000</span></div></div>
+<div class='svc-row'><div class='ph'><img alt='Tune-up mesin mobil' src='/assets/templates/img/bengkel-produk-tune-up.jpg'/></div><div><span class='tag'>TARIKAN ENTENG</span><h3>Tune-Up Mesin</h3><p>Tune-up injeksi, bersihkan filter udara, cek busi dan throttle agar tarikan enteng.</p><span class='price'>Mulai Rp150.000</span></div></div>
+<div class='svc-row'><div class='ph'><img alt='Kelistrikan dan aki mobil' src='/assets/templates/img/bengkel-produk-kelistrikan-aki.jpg'/></div><div><span class='tag'>MOBIL MOGOK</span><h3>Kelistrikan & Aki</h3><p>Mobil susah distarter? Kami cek aki, alternator, lampu, dan pengapian sampai beres.</p><span class='price'>Mulai Rp75.000</span></div></div>
+</div></div></section>
+<section id='antrean'><div class='wrap'><p class='kicker'>CEK ANTREAN HARI INI</p><h2>Slot servis hari ini</h2><p class='sub'>Pilih jam yang masih kosong, booking lewat WhatsApp. Antrean diperbarui setiap pagi.</p><div class='antrean'>
+<div class='slot'><div><b>08.00</b><small>Servis ringan</small></div><span class='st full'>SUDAH BOOKING</span></div>
+<div class='slot'><div><b>10.00</b><small>Tune-up mesin</small></div><span class='st full'>SUDAH BOOKING</span></div>
+<div class='slot'><div><b>13.00</b><small>Semua layanan</small></div><span class='st open'>TERSEDIA</span></div>
+<div class='slot'><div><b>15.00</b><small>Semua layanan</small></div><span class='st open'>TERSEDIA</span></div>
+<div class='slot'><div><b>17.00</b><small>Semua layanan</small></div><span class='st open'>TERSEDIA</span></div>
+<div class='slot'><div><b>19.00</b><small>Servis ringan</small></div><span class='st full'>SUDAH BOOKING</span></div>
+</div><div style='text-align:center;margin-top:24px'><a class='btn' href='https://wa.me/62895390702571?text=Halo%20Demo%20Bengkel%2C%20saya%20mau%20booking%20slot%20servis%20hari%20ini.' rel='noopener' target='_blank'>Booking via WhatsApp</a></div></div></section>
+<section class='band' id='inspeksi'><div class='wrap'><p class='kicker'>INSPEKSI 21 TITIK</p><h2>Gratis cek 21 titik setiap servis</h2><p class='sub'>Setiap mobil yang masuk kami periksa 21 titik penting. Hasilnya kami kabari lewat WhatsApp sebelum pengerjaan.</p><div class='chk-grid'>
+<div class='chk'><h3>Mesin & Oli</h3><ul><li>Level & kondisi oli mesin</li><li>Air radiator & selang</li><li>Filter udara</li><li>Belt & selang vakum</li><li>Kebocoran oli</li></ul></div>
+<div class='chk'><h3>Rem, Ban & Roda</h3><ul><li>Kampas rem depan-belakang</li><li>Minyak rem</li><li>Tekanan angin ban</li><li>Kondisi tapak ban</li><li>Mur roda & balancing</li></ul></div>
+<div class='chk'><h3>Kaki-Kaki & Kemudi</h3><ul><li>Shockbreaker</li><li>Bushing & ball joint</li><li>Power steering</li><li>Link stabilizer</li></ul></div>
+<div class='chk'><h3>Kelistrikan</h3><ul><li>Aki & tegangan</li><li>Alternator</li><li>Lampu-lampu</li><li>Sekring & kabel</li></ul></div>
+<div class='chk'><h3>AC & Interior</h3><ul><li>Dingin AC</li><li>Filter kabin</li><li>Wiper & air wiper</li></ul></div>
+<div class='chk'><h3>Bonus Cek</h3><ul><li>Spooring ringan (visual)</li><li>Knalpot & gantungan</li><li>Klakson & spion</li><li>Keamanan umum</li></ul></div>
+</div></div></section>
+<section id='estimasi'><div class='wrap'><p class='kicker'>ESTIMASI PER GEJALA</p><h2>Mobil Anda gejalanya apa?</h2><p class='sub'>Ceritakan gejalanya, kami beri dugaan awal dan estimasi harga mulai. Pemeriksaan fisik tetap menentukan biaya akhir.</p><div class='gejala'>
+<div class='geo'><div><h3>Mobil bunyi saat jalan</h3><p>Dugaan: bearing roda atau kaki-kaki aus.</p></div><span class='price'>Mulai Rp100.000</span></div>
+<div class='geo'><div><h3>Mobil mogok / tidak bisa distarter</h3><p>Dugaan: aki lemah atau alternator bermasalah.</p></div><span class='price'>Mulai Rp75.000</span></div>
+<div class='geo'><div><h3>AC kurang dingin / panas</h3><p>Dugaan: freon habis, filter kotor, atau kompresor lemah.</p></div><span class='price'>Mulai Rp150.000</span></div>
+<div class='geo'><div><h3>Rem bunyi atau terasa blong</h3><p>Dugaan: kampas habis atau minyak rem berkurang.</p></div><span class='price'>Mulai Rp50.000</span></div>
+<div class='geo'><div><h3>Setir berat atau tidak stabil</h3><p>Dugaan: power steering atau spooring bergeser.</p></div><span class='price'>Mulai Rp125.000</span></div>
+</div><div class='garansi'>
+<div><h3>Garansi Servis 7 Hari</h3><p>Semua pekerjaan servis bergaransi 7 hari. Ada kendala dari hasil servis, kami perbaiki tanpa biaya.</p></div>
+<div><h3>Recheck Gratis</h3><p>Merasa ada yang kurang beres? Datang lagi, kami cek ulang gratis dalam masa garansi.</p></div>
+<div><h3>Sparepart Bergaransi</h3><p>Oli dan sparepart dari distributor resmi, ikut garansi toko sesuai ketentuan pabrik.</p></div>
+</div></div></section>
+<section class='band' id='keunggulan'><div class='wrap'><p class='kicker'>KENAPA KAMI</p><h2>Kerja rapi, harga transparan</h2><p class='sub'>Empat hal yang membuat pelanggan kembali lagi ke bengkel kami.</p><div class='grid4'>
+<div class='feat'><img class='feat-photo' alt='Mekanik berpengalaman memeriksa mesin mobil' loading='lazy' decoding='async' src='/assets/templates/img/bengkel-keunggulan-mekanik.jpg'/><div class='icon'>01</div><h3>Mekanik Berpengalaman</h3><p>15+ tahun menangani mobil LCGC, sedan, MPV, dan SUV semua merk.</p></div>
+<div class='feat'><img class='feat-photo' alt='Area servis bengkel modern' loading='lazy' decoding='async' src='/assets/templates/img/bengkel-keunggulan-sparepart.jpg'/><div class='icon'>02</div><h3>Suku Cadang Asli</h3><p>Oli dan sparepart dari distributor resmi, bukan barang oplosan.</p></div>
+<div class='feat'><img class='feat-photo' alt='Mekanik memeriksa mesin mobil' loading='lazy' decoding='async' src='/assets/templates/img/bengkel-keunggulan-garansi.jpg'/><div class='icon'>03</div><h3>Garansi Servis</h3><p>Setiap pekerjaan bergaransi 7 hari, ada kendala kami perbaiki gratis.</p></div>
+<div class='feat'><img class='feat-photo' alt='Mobil di lift servis bengkel' loading='lazy' decoding='async' src='/assets/templates/img/bengkel-keunggulan-harga.jpg'/><div class='icon'>04</div><h3>Harga Transparan</h3><p>Estimasi biaya dijelaskan di awal, tidak ada biaya siluman.</p></div>
+</div></div></section>
+<section id='paket'><div class='wrap'><p class='kicker'>PAKET SERVIS</p><h2>Pilih paket hemat Anda</h2><p class='sub'>Paket servis berkala dengan harga jelas. Booking lewat WhatsApp, kami siapkan sparepartnya.</p><div class='grid3'>
+<div class='paket'><img class='cms-paket-photo' src='assets/templates/img/bengkel-servis-oli-mobil.jpg' alt='Paket servis ringan ganti oli' loading='lazy' decoding='async'><span class='tag'>RINGAN</span><h3>Paket Ringan</h3><div class='harga'>Rp75.000<small>/servis</small></div><ul><li>Ganti oli mesin</li><li>Cek filter dan busi</li><li>Cek tekanan angin ban</li><li>Cek air radiator</li></ul><a class='btn ghost' href='https://wa.me/62895390702571?text=Halo%20Demo%20Bengkel%2C%20saya%20mau%20pesan%20Paket%20Ringan.' rel='noopener' target='_blank'>Pesan Paket via WhatsApp</a></div>
+<div class='paket pop'><img class='cms-paket-photo' src='assets/templates/img/bengkel-produk-paket-lengkap.jpg' alt='Paket lengkap servis mobil' loading='lazy' decoding='async'><span class='tag'>PALING DIPESAN</span><h3>Paket Lengkap</h3><div class='harga'>Rp250.000<small>/paket</small></div><ul><li>Ganti oli mesin</li><li>Cek filter dan busi</li><li>Cek tekanan angin ban</li><li>Cek air radiator</li><li>Tune-up injeksi</li><li>Cek rem dan kaki-kaki</li><li>Cek kelistrikan dasar</li><li>Cuci mobil</li></ul><a class='btn' href='https://wa.me/62895390702571?text=Halo%20Demo%20Bengkel%2C%20saya%20mau%20pesan%20Paket%20Lengkap.' rel='noopener' target='_blank'>Pesan Paket via WhatsApp</a></div>
+<div class='paket'><img class='cms-paket-photo' src='assets/templates/img/bengkel-tune-up-mesin-mobil.jpg' alt='Paket tune up mesin mobil' loading='lazy' decoding='async'><span class='tag'>MESIN</span><h3>Paket Tune-Up</h3><div class='harga'>Rp150.000<small>/servis</small></div><ul><li>Tune-up injeksi mobil</li><li>Bersihkan filter udara</li><li>Cek kelistrikan dasar</li><li>Garansi 7 hari</li></ul><a class='btn ghost' href='https://wa.me/62895390702571?text=Halo%20Demo%20Bengkel%2C%20saya%20mau%20pesan%20Paket%20Tune-Up.' rel='noopener' target='_blank'>Pesan Paket via WhatsApp</a></div>
+</div></div></section>
+<section class='band' id='mekanik'><div class='wrap'><p class='kicker'>MEKANIK KAMI</p><h2>Kenalan dengan tim kami</h2><p class='sub'>Mekanik berpengalaman belasan tahun menangani berbagai merk mobil.</p><div class='mek'>
+<div class='mek-card'><div class='ava'><img alt='Foto Budi Santoso, kepala mekanik' loading='lazy' decoding='async' src='/assets/templates/img/bengkel-keunggulan-mekanik.jpg' style='width:100%;height:100%;object-fit:cover;display:block;border-radius:50%'/></div><h3>Budi Santoso</h3><div class='role'>KEPALA MEKANIK</div><p>15 tahun pengalaman, spesialis mesin dan tune-up semua merk.</p></div>
+<div class='mek-card'><div class='ava'><img alt='Foto Rudi Hartono, spesialis kaki-kaki' loading='lazy' decoding='async' src='/assets/templates/img/bengkel-galeri-area-mekanik.jpg' style='width:100%;height:100%;object-fit:cover;display:block;border-radius:50%'/></div><h3>Rudi Hartono</h3><div class='role'>SPESIALIS KAKI-KAKI</div><p>Ahli spooring, balancing, dan perbaikan kaki-kaki mobil.</p></div>
+<div class='mek-card'><div class='ava'><img alt='Foto Dedi Saputra, spesialis kelistrikan dan AC' loading='lazy' decoding='async' src='/assets/templates/img/bengkel-galeri-ganti-oli.jpg' style='width:100%;height:100%;object-fit:cover;display:block;border-radius:50%'/></div><h3>Dedi Saputra</h3><div class='role'>SPESIALIS KELISTRIKAN & AC</div><p>Menangani aki, alternator, dan servis AC sampai tuntas.</p></div>
+</div></div></section>
+<section id='riwayat'><div class='wrap'><p class='kicker'>RIWAYAT SERVIS DIGITAL</p><h2>Servis tercatat rapi</h2><p class='sub'>Setiap servis kami catat digital &#8212; tidak ada lagi lupa kapan terakhir ganti oli.</p><div class='tl'>
+<div class='step'><div class='no'>1</div><h3>Booking via WhatsApp</h3><p>Data mobil dan keluhan masuk ke sistem kami.</p></div>
+<div class='step'><div class='no'>2</div><h3>Catatan Servis Digital</h3><p>Item yang dikerjakan, oli, dan sparepart tercatat per kunjungan.</p></div>
+<div class='step'><div class='no'>3</div><h3>Pengingat Berikutnya</h3><p>Kami ingatkan lewat WhatsApp saat waktunya servis berikutnya.</p></div>
+</div></div></section>
+<section id='galeri'><div class='wrap'><p class='kicker'>GALERI</p><h2>Suasana bengkel kami</h2><p class='sub'>Area servis bersih dan tertata, mobil Anda kami kerjakan dengan teliti.</p><div class='gal'>
+<figure><img alt='Ruang servis bengkel' loading='lazy' decoding='async' src='/assets/templates/img/bengkel-galeri-ruang-servis.jpg'/><figcaption>Ruang Servis Kami</figcaption></figure>
+<figure><img alt='Area kerja mekanik' loading='lazy' decoding='async' src='/assets/templates/img/bengkel-galeri-area-mekanik.jpg'/><figcaption>Area Kerja Mekanik</figcaption></figure>
+<figure><img alt='Area lift servis bengkel' loading='lazy' decoding='async' src='/assets/templates/img/bengkel-galeri-ganti-oli.jpg'/><figcaption>Area Lift Servis</figcaption></figure>
+<figure><img alt='Diagnostik mesin mobil dengan laptop' loading='lazy' decoding='async' src='/assets/templates/img/bengkel-galeri-ban-rem.jpg'/><figcaption>Diagnostik Mesin</figcaption></figure>
+</div></div></section>
+<section class='band' id='booking'><div class='wrap'><p class='kicker'>CARA BOOKING</p><h2>Booking semudah chat</h2><p class='sub'>Tiga langkah sederhana, mobil Anda langsung kami kerjakan sesuai jadwal.</p><div class='steps'>
+<div class='step'><div class='no'>1</div><h3>Chat via WhatsApp</h3><p>Kirim merk mobil dan keluhannya. Kami balas estimasi harga dan jadwal kosong.</p></div>
+<div class='step'><div class='no'>2</div><h3>Konfirmasi Jadwal</h3><p>Pilih jam datang yang cocok. Suku cadang kami siapkan dulu.</p></div>
+<div class='step'><div class='no'>3</div><h3>Servis & Garansi</h3><p>Mobil selesai sesuai estimasi, lengkap dengan garansi servis 7 hari.</p></div>
+</div><div style='text-align:center;margin-top:28px'><a class='btn' href='https://wa.me/62895390702571?text=Halo%20Demo%20Bengkel%2C%20saya%20mau%20booking%20servis.' rel='noopener' target='_blank'>Booking via WhatsApp</a></div></div></section>
+<section id='testimoni'><div class='wrap'><p class='kicker'>TESTIMONI PELANGGAN</p><h2>Kata mereka</h2><p class='sub'>Penilaian pelanggan yang puas dengan servis kami.</p><div class='grid3'>
+<div class='testi'><div class='stars'>&#9733;&#9733;&#9733;&#9733;&#9733;</div><p>&#8220;Servis oli cepat, tarikan mobil enteng lagi. Recommended!&#8221;</p><b>Andi Kurniawan</b><br/><small>Pelanggan dari Magelang</small></div>
+<div class='testi'><div class='stars'>&#9733;&#9733;&#9733;&#9733;&#9733;</div><p>&#8220;Harga jelas di awal, tidak ada biaya siluman. Mekaniknya ramah dan teliti.&#8221;</p><b>Joko Susilo</b><br/><small>Pelanggan dari Temanggung</small></div>
+<div class='testi'><div class='stars'>&#9733;&#9733;&#9733;&#9733;&#9733;</div><p>&#8220;Mobil matic saya mogok di jalan, dibantu sampai bisa jalan lagi. Terima kasih banyak!&#8221;</p><b>Rina Puspita</b><br/><small>Pelanggan dari Secang</small></div>
+</div></div></section>
+<section id='lokasi' style='padding-top:0'><div class='wrap'><p class='kicker'>LOKASI & JAM BUKA</p><h2>Mampir ke bengkel kami</h2><p class='sub'>Datang langsung atau booking dulu lewat WhatsApp &#8212; kami tunggu kedatangannya.</p><div class='split'>
+<div class='panel'><h3>Alamat Bengkel</h3><p>Jl. Jendral Sudirman No. 48<br/>Magelang, Jawa Tengah 56111<br/>(Dekat pusat kota Magelang)</p><a class='btn ghost' href='https://www.google.com/maps/search/?api=1&query=Demo+Bengkel%2C+Jl.+Jendral+Sudirman+No.+48%2C+Magelang%2C+Jawa+Tengah+56111' rel='noopener' target='_blank'>Buka di Google Maps</a></div>
+<div class='panel darkp'><h3>Jam Buka</h3><ul class='hours'><li><span>Senin &#8211; Jumat</span><b>08.00 &#8211; 21.00</b></li><li><span>Sabtu &#8211; Minggu</span><b>08.00 &#8211; 21.00</b></li><li><span>Pesan terakhir</span><b>20.30 WIB</b></li></ul></div>
+</div><div class='cta-band'><div><h2>Mobil bermasalah? Booking sekarang.</h2><p>Chat via WhatsApp: 0895-3907-02571 &#8212; dibalas cepat, estimasi harga jelas.</p></div><a class='btn light' href='https://wa.me/62895390702571?text=Halo%20Demo%20Bengkel%2C%20saya%20mau%20booking%20servis.' rel='noopener' target='_blank'>Booking via WhatsApp</a></div></div></section>
+<section id='faq' style='padding-top:0'><div class='wrap'><p class='kicker'>PERTANYAAN UMUM</p><h2>Sering ditanyakan</h2><p class='sub'>Tidak menemukan jawaban? Chat via WhatsApp dengan kami, siap membantu.</p><div class='faq-list'>
+<details><summary>Berapa lama servis ringan?</summary><p>Sekitar 45–60 menit untuk servis ringan dan ganti oli, tergantung antrean dan kondisi mobil. Untuk servis besar kami infokan estimasi waktu dan biaya di awal, dan bila ada temuan lain kami konfirmasi dulu sebelum dikerjakan.</p></details>
+<details><summary>Apakah bisa booking dulu?</summary><p>Bisa. Chat via WhatsApp, sebutkan merk mobil, tahun, dan keluhannya; kami konfirmasi jadwal dan siapkan sparepartnya agar mobil tidak menunggu lama. Datang sesuai jam booking supaya slot Anda tidak terisi antrean lain.</p></details>
+<details><summary>Apakah ada garansi servis?</summary><p>Ada. Setiap pekerjaan servis bergaransi 7 hari kalender untuk pekerjaan yang sama; jika ada kendala dari hasil servis kami, kami perbaiki tanpa biaya. Klaim lewat WhatsApp dengan menyertakan nota dan foto/video kendalanya.</p></details>
+<details><summary>Mobil apa saja yang dilayani?</summary><p>Semua merk mobil LCGC, sedan, MPV, dan SUV: Toyota, Honda, Daihatsu, Suzuki, Mitsubishi, dan lainnya. Untuk mobil dengan kebutuhan khusus, chat dulu agar kami pastikan alat dan sparepartnya tersedia.</p></details>
+<details><summary>Bagaimana cara membayar?</summary><p>Pembayaran mudah: tunai, transfer, atau QRIS langsung di bengkel setelah servis selesai dan mobil dicek bersama. Nota pekerjaan dan garansi kami berikan sesudah pembayaran.</p></details>
+<details><summary>Bagaimana cara mengubah atau membatalkan booking servis?</summary><p>Chat WhatsApp maks 2 jam sebelum jadwal booking agar slot bisa dialihkan ke pelanggan lain, sebutkan nama dan jam booking Anda. Bila mobil sudah dibongkar, perubahan pekerjaan dan tambahan biayanya selalu kami konfirmasi dulu sebelum dilanjutkan.</p></details>
+<details><summary>Apakah booking servis perlu DP?</summary><p>Booking servis ringan dan servis berkala tidak perlu DP. Sparepart khusus atau pesanan indent memakai DP 50% dari harga sparepart dan dikurangkan dari total tagihan; batal sebelum sparepart dipesan DP kembali penuh, sesudah dipesan mengikuti ketentuan supplier yang admin jelaskan sebelum Anda transfer.</p></details>
+<details><summary>Bagaimana garansi sparepart yang dibeli di sini?</summary><p>Sparepart salah kirim atau rusak dari kami diganti maks 7 hari kalender sejak diterima, sesuai syarat dan hasil pemeriksaan. Lapor lewat WhatsApp dengan nota dan foto sparepart; ongkir pengembalian karena kesalahan kami ditanggung kami dua arah. Rincian lengkap ada di <a href='/garansi'>halaman Garansi</a>.</p></details>
+<details><summary>Berapa ongkir kirim sparepart dan apa syarat gratis ongkir?</summary><p>Ongkir area utama Rp10.000 per pesanan (estimasi tiba 1–2 hari kerja), luar area utama Rp20.000 per pesanan (estimasi 2–4 hari kerja). Gratis ongkir area utama bila subtotal sparepart/produk fisik yang dikirim mencapai min Rp150.000 dalam satu pesanan; layanan/paket servis di bengkel tidak dihitung. Luar area utama tidak dapat gratis ongkir berapa pun belanja Anda. Ambil sendiri di bengkel Rp0. Tarif lengkap ada di <a href='/ongkir'>halaman Ongkir &amp; Pengiriman</a>.</p></details>
+<details><summary>Apa batas waktu booking servis dan kirim sparepart?</summary><p>Booking servis hari yang sama diterima selama slot kosong; servis besar disarankan booking H-1 agar sparepart dan mekanik disiapkan. Pesanan sparepart yang dibayar dan dikonfirmasi maks pukul 16.00 WIB dikirim hari kerja yang sama, lewat pukul 16.00 WIB dikirim hari kerja berikutnya.</p></details>
+</div><p class='cms-faq-see-all' style='text-align:center;margin:24px 0 0'><a href='/faq' style='display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 24px;border-radius:999px;border:2px solid currentColor;color:inherit;font-weight:900;text-decoration:none;box-sizing:border-box'>Lihat semua FAQ (10 pertanyaan) →</a></p></div></section>
+</main>
+<div class='main-posts'><div class='no-items section' id='main'></div></div>
+<footer class='site'><div class='wrap'><div class='foot-grid'><div><h2>Demo Bengkel</h2><p>Bengkel mobil di Magelang dengan servis cepat dan harga transparan.</p><div class='foot-contact-col'><p>&#128205; Jl. Jendral Sudirman No. 48, Magelang, Jawa Tengah 56111</p><p>&#128336; Jam buka: Setiap hari 08.00&#8211;21.00 WIB</p><p>&#9993;&#65039; halo@demo-bengkel.example.com</p></div><div class='social'><a aria-label='Instagram' href='#'><svg fill='none' stroke='currentColor' stroke-width='1.8' viewBox='0 0 24 24'><rect height='18' rx='5' width='18' x='3' y='3'></rect><circle cx='12' cy='12' r='4'></circle><circle cx='17.2' cy='6.8' fill='currentColor' r='1.1' stroke='none'></circle></svg></a><a aria-label='Facebook' href='#'><svg fill='currentColor' viewBox='0 0 24 24'><path d='M13.6 21v-6.8h2.3l.4-2.9h-2.7V9.4c0-.8.3-1.4 1.5-1.4h1.3V5.4c-.3 0-1.1-.1-2-.1-2 0-3.3 1.2-3.3 3.4v2.6H8.8v2.9h2.3V21h2.5z'></path></svg></a><a aria-label='TikTok' href='#'><svg fill='currentColor' viewBox='0 0 24 24'><path d='M16.7 3c.4 2 1.7 3.4 3.8 3.7v3c-1.5 0-2.9-.5-3.8-1.2v6.3c0 3.3-2.4 5.7-5.6 5.7-3 0-5.4-2.4-5.4-5.4 0-3.1 2.5-5.6 5.8-5.5v3.1c-1.4-.3-2.7.8-2.7 2.3 0 1.4 1 2.4 2.4 2.4 1.5 0 2.6-1.1 2.6-3V3h2.9z'></path></svg></a><a aria-label='WhatsApp' href='https://wa.me/62895390702571' rel='noopener' target='_blank'><svg fill='currentColor' viewBox='0 0 24 24'><path d='M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm0 16.3c-1.5 0-3-.4-4.2-1.2l-.3-.2-2.7.7.7-2.6-.2-.3A7.3 7.3 0 1 1 12 19.3zm4-5.4c-.2-.1-1.3-.7-1.5-.7-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6 6 0 0 1-1.8-1.1 6.7 6.7 0 0 1-1.2-1.5c-.1-.2 0-.4.1-.5l.4-.4c.1-.2.1-.4 0-.5l-.7-1.6c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.9.9-1.1 2.2-.2 3.9a12.6 12.6 0 0 0 4.6 4c1.7.8 2.4.9 3.2.7.5-.1 1.3-.5 1.5-1 .2-.5.2-.9.1-1-.1-.1-.2-.1-.4-.2z'></path></svg></a></div></div></div><p class='copyright'>&#169; <span id='tahun'>2026</span> Demo Bengkel &#8212; Powered by <a href='https://www.masaan.id' rel='noopener noreferrer' target='_blank'>Mas Aan</a></p></div></footer>
+<nav class='bnav'><a href='#beranda'><svg fill='none' stroke='currentColor' stroke-width='1.8' viewBox='0 0 24 24'><path d='M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z'></path></svg>Beranda</a><a href='#layanan'><svg fill='none' stroke='currentColor' stroke-width='1.8' viewBox='0 0 24 24'><path d='M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z'></path></svg>Layanan</a><a class='hot' href='#booking'><svg fill='none' stroke='currentColor' stroke-width='1.8' viewBox='0 0 24 24'><rect height='16' rx='2' width='18' x='3' y='5'></rect><path d='M3 10h18M8 3v4M16 3v4'></path></svg>Booking</a><a href='#paket'><svg fill='none' stroke='currentColor' stroke-width='1.8' viewBox='0 0 24 24'><path d='M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z'></path><circle cx='7.5' cy='7.5' fill='currentColor' r='1.3' stroke='none'></circle></svg>Harga</a><a href='#lokasi'><svg fill='none' stroke='currentColor' stroke-width='1.8' viewBox='0 0 24 24'><path d='M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z'></path><circle cx='12' cy='10' r='2.6'></circle></svg>Kontak</a></nav>
+<script>//<![CDATA[
+document.getElementById('tahun').textContent=new Date().getFullYear();
+//]]></script>
+
+
+
+</body>
+</html>
