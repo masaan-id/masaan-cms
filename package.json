@@ -1,0 +1,24 @@
+{
+  "name": "masaan",
+  "version": "0.3.0",
+  "private": true,
+  "description": "CMS — Cloudflare Worker + D1, gratis tanpa R2 wajib",
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:migrations:apply": "wrangler d1 migrations apply DB --remote",
+    "deploy": "npm run db:migrations:apply && wrangler deploy"
+  },
+  "cloudflare": {
+    "bindings": {
+      "INSTALL_SECRET": {
+        "description": "Satu-satunya secret wajib. Buat teks acak panjang minimal 32 karakter (contoh: hasil password manager), simpan baik-baik, dan jangan dibagikan. Secret ini mengunci setup admin pertama sekaligus menurunkan kunci backup dan 2FA."
+      },
+      "DB": {
+        "description": "Database D1 CMS. Cloudflare membuatkannya otomatis di akun Anda; nama boleh diganti."
+      }
+    }
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

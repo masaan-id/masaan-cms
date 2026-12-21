@@ -1,0 +1,66 @@
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-site
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), display-capture=()
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://pagead2.googlesyndication.com https://www.googletagmanager.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-src 'self' https://googleads.g.doubleclick.net https://tpc.googlesyndication.com; worker-src 'self'; connect-src 'self' https://masaan-update.aananderpati.workers.dev https://www.google-analytics.com https://*.google-analytics.com https://pagead2.googlesyndication.com; manifest-src 'self'; font-src 'self' data:
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-cache
+/login/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-cache
+/template-zip/*
+  X-Robots-Tag: noindex, nofollow
+/README.md
+  X-Robots-Tag: noindex, nofollow
+
+/MULAI-DI-SINI.txt
+  X-Robots-Tag: noindex, nofollow
+
+/assets/logo-a.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/assets/logo-a-192.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/assets/template-kuliner.jpg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/assets/template-bengkel.jpg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/assets/template-barbershop.jpg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/assets/template-bawaan.svg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/404.html
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-cache
+
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/assets/templates/*
+  Cache-Control: no-cache
+/assets/cms-front.js
+  Cache-Control: no-cache
+/assets/cms-store.js
+  Cache-Control: no-cache
+/sitemap.xml
+  Cache-Control: no-cache
+/robots.txt
+  Cache-Control: no-cache
+/feed.xml
+  Cache-Control: no-cache
+
+/sw.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /
+
+/site.webmanifest
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/assets/templates/img/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000

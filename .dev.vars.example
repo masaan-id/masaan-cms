@@ -1,0 +1,5 @@
+# Satu-satunya secret wajib.
+# Deploy to Cloudflare menampilkan kolom ini saat install.
+# Isi teks acak panjang minimal 32 karakter dari password manager.
+# Simpan baik-baik dan jangan dibagikan / jangan commit nilai aslinya.
+INSTALL_SECRET=ganti-dengan-teks-acak-panjang-minimal-32-karakter

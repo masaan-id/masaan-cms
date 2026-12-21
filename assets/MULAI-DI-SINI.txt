@@ -1,0 +1,79 @@
+CMS — INSTALL SEMUDAH SEKALI KLIK
+==========================================
+
+Targetnya: tidak ada langkah manual ribet. Tidak perlu edit kode,
+tidak perlu file konfigurasi, tidak perlu perintah terminal.
+
+INSTALL BARU (sekali per domain)
+1. Cloudflare → Workers & Pages → Create application →
+   Upload your static files.
+2. Upload SATU file: cms-masaan-install.zip → Deploy.
+3. Buka tab Domains → Add Domain → pilih domain/subdomain Anda
+   (mis. test.domainanda.com) → Add Domain. HTTPS otomatis.
+4. Buka https://domainanda.com/admin
+   Layar Penyiapan Awal muncul SEKALI: isi nama situs, username,
+   email, kata sandi kuat Anda sendiri (min. 12 karakter campuran
+   huruf, angka, simbol). Alamat login boleh dicustom (mis. login)
+   atau dikosongkan tetap /admin.
+5. Selesai. Halaman utama langsung tampil Template Bawaan,
+   dashboard siap dipakai. Tidak ada akun/kata sandi bawaan.
+
+GANTI TEMPLATE (di dalam CMS, bukan di Cloudflare)
+- Menu Template → Impor template kosong bawaan CMS sekali klik
+  (Kuliner, Bengkel, Barbershop), atau pilih file bundle template (.zip) sendiri — langsung terimpor sesudah file dipilih.
+  Lalu Terapkan → Impor Demo sekali klik (isi demo sudah ikut
+  paket CMS, tanpa file). File demo .zip lain tetap bisa dipilih
+  lewat "Pilih file .zip demo lain…" di kartu tema.
+- Edit teks/gambar/harga per section: menu Template → Custom.
+  Sesudah Impor Demo pun Custom tetap bisa edit manual semua
+  section dari Header sampai Footer.
+- File template JANGAN di-deploy ke Cloudflare.
+
+UPDATE CMS (versi baru)
+- Worker yang sama → New deployment → upload cms-masaan-install.zip
+  versi baru → Deploy. Domain tidak dibuat ulang, worker jangan
+  dihapus, data & akun admin tidak hilang.
+
+SITUS BERIKUTNYA
+- Ulangi install di domain lain: tiap domain satu install,
+  dashboard, login, dan data sendiri-sendiri.
+
+CATATAN JUJUR TAHAP INI
+- Ini prototipe: data tersimpan di browser yang sama (localStorage).
+- Backend produksi berikutnya (Workers + D1 + R2) settingannya
+  disiapkan di dalam paket Cloudflare (bindings/config sudah
+  terpasang), jadi alurnya tetap sama: deploy → pilih domain →
+  buat admin sekali → impor template di dalam CMS.
+  Tidak ada langkah manual tambahan untuk pemilik situs.
+- Jangan pakai untuk situs klien sebelum backend produksi.
+
+KALAU BINGUNG (pemula)
+- Zip install JANGAN diekstrak/dibuka isinya: upload file .zip-nya utuh.
+- File bundle template JANGAN di-deploy ke Cloudflare; file itu
+  diimpor di dalam CMS lewat menu Template.
+- Di bawah logo A ada tautan kecil bergaris bawah
+  "Visit Website" untuk membuka halaman depan situs Anda di tab baru.
+  Nama situs yang sedang diedit tampil di kanan atas dekat tombol Keluar.
+- Lupa kata sandi admin: tidak ada kata sandi bawaan/cadangan. Simpan
+  kata sandi Anda di tempat aman sejak Penyiapan Awal. (Reset lewat
+  email aktif di backend produksi berikutnya.)
+- Domain baru belum tampil: tunggu DNS/HTTPS Cloudflare selesai
+  (biasanya menit, kadang lebih lama), lalu refresh.
+- Visibilitas mesin pencari bawaan Index (menu SEO/Pengaturan).
+  Template tidak membawa noindex. Noindex seluruh situs hanya
+  diaktifkan dari CMS bila situs memang belum siap publik.
+- Mau SEO terbaca Google: isi menu SEO (judul + deskripsi), terbitkan
+  artikel/halaman, lalu daftarkan domain di Google Search Console dan
+  kirim sitemap: https://domainanda.com/sitemap.xml
+BAHASA PROMOSI (bila ditanya teknologi CMS)
+- CMS ini dibangun custom HTML, CSS, dan JavaScript modern
+  (vanilla JavaScript, tanpa framework front-end), berjalan
+  di Cloudflare. Backend produksi berikutnya: Workers + D1 + R2.
+- Tonjolkan dashboard lengkap, template per niche yang bisa
+  diedit tanpa kode, SEO terstruktur, katalog + keranjang
+  WhatsApp, backup ber-checksum, dan lapisan keamanan login,
+  role, template, media, serta file impor.
+- Jangan klaim 100% anti-bobol, jaminan ranking Google,
+  penjualan, penghasilan, atau penerimaan AdSense. Sampaikan
+  tahap prototipe/backend apa adanya sesuai instalasi yang dibahas.
+Aturan tampilan tetap: tanpa efek memudar putih/glow putih di semua template dan CMS; warna solid tegas, tulisan jelas.

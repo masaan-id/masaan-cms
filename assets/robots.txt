@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /login/
+Disallow: /api/
+# Sitemap: sesudah admin pertama dibuat, /robots.txt di browser pemilik
+# otomatis memuat baris Sitemap: https://domainanda.com/sitemap.xml
+# (dibuat dinamis menu SEO). File statis ini untuk crawler sebelum itu.

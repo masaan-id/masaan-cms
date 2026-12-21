@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- File statis bawaan. Di browser yang sudah membuka dashboard, /sitemap.xml disajikan dinamis dari data terbaru (service worker). Mesin pencari/perangkat lain membaca file ini sampai backend produksi / file ini diganti hasil unduhan menu SEO. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+</urlset>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- File statis bawaan. Di browser yang sudah membuka dashboard, /feed.xml disajikan dinamis dari artikel terbit terbaru (service worker). Perangkat lain membaca file ini sampai backend produksi / file ini diganti hasil unduhan menu SEO. -->
+<rss version="2.0"><channel><title>Artikel Terbaru</title><link>/artikel</link><description>Artikel terbaru</description><language>id</language>
+</channel></rss>

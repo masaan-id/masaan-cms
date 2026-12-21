@@ -1,0 +1,29 @@
+# CMS — konfigurasi install pengguna final (fix202).
+# Tombol Deploy to Cloudflare membaca file ini, membuat D1 baru di
+# akun pengguna, lalu mengganti database_id placeholder di bawah
+# dengan ID database mereka. Jangan isi secret di file ini.
+name = "masaan"
+main = "worker.js"
+compatibility_date = "2026-12-20"
+
+[assets]
+directory = "assets"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "masaan-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# R2 tidak wajib dan tidak dibuat: media/backup kecil disimpan
+# terbatas di D1 agar install gratis tanpa kartu/tagihan.
+
+# Kunci PUBLIK lisensi Pro (aman dipublikasikan): penegakan
+# Pro aktif sejak install. Kunci privat hanya di penjual.
+[vars]
+LICENSE_PUBLIC_KEY = "5W8fyKwM5YBiIlbruas6qzrwEpyTMrcttaYfsjz8P1o"
+
+[triggers]
+crons = ["17 3 * * *"]
