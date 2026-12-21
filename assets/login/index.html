@@ -1,0 +1,48 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Masuk Dashboard</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}
+body{font-family:system-ui,sans-serif;background:#f4f6fb;color:#16233c}.card{background:#fff;border:1px solid #e3e8f2;border-radius:22px;padding:36px;max-width:440px;margin:12vh auto;text-align:center;box-shadow:none}a{color:#9a7400;font-weight:800}</style></head>
+<body><script>
+/* /login hanya pintu bila alamat login custom memang "login".
+   Selain itu pintu utama adalah alamat custom pilihan pemilik (/admin
+   bila belum dicustom) — /login tidak membuka dashboard.
+   Deep-link panel: /login/#artikel diteruskan ke dashboard di iframe,
+   dan perpindahan panel di dalam menyinkronkan hash URL ini (replaceState,
+   tanpa menggandakan riwayat) agar reload tetap di panel terakhir. */
+(function(){
+ function panelHash(){return /^#[a-z][a-z0-9-]*$/.test(location.hash)?location.hash:''}
+ function door(){
+  var frame=document.createElement('iframe');
+  frame.title='Masuk Dashboard';
+  frame.src='../admin/'+panelHash();
+  document.body.appendChild(frame);
+  addEventListener('message',function(e){
+   if(e.origin!==location.origin||!e.data||e.data.type!=='cms-panel')return;
+   var p=String(e.data.panel||'');
+   if(!/^[a-z][a-z0-9-]*$/.test(p))return;
+   if(location.hash!=='#'+p){try{history.replaceState(null,'','#'+p)}catch(_){}}
+  });
+  addEventListener('hashchange',function(){
+   var h=panelHash();if(!h)return;
+   try{if(frame.contentWindow&&frame.contentWindow.location.hash!==h)frame.contentWindow.location.hash=h}catch(_){}
+  });
+ }
+ function notFound(){document.title='Halaman tidak ditemukan';
+  document.body.innerHTML='<div class="card"><h1>404</h1><p>Halaman yang Anda cari tidak ditemukan.</p><p><a href="/">Kembali ke halaman utama</a></p></div>'}
+ function localDoor(){
+  var lp='admin';try{var db=JSON.parse(localStorage.getItem('cmsMasaanV4')||'null');
+   if(db&&db.settings&&/^[a-z0-9][a-z0-9-]{1,30}$/.test(String(db.settings.loginPath||'')))lp=db.settings.loginPath;}catch(e){}
+  if(lp==='login')door();else notFound();
+ }
+ /* fix193: backend menentukan pintu; localStorage basi hanya
+    dipakai bila backend benar-benar tidak ada. */
+ fetch('/api/health',{credentials:'same-origin'}).then(function(r){
+  if(!r.ok)throw new Error('health');return r.json();
+ }).then(function(h){
+  if(!h||!h.ok)throw new Error('health');
+  return fetch('/api/auth/door?path=login',{credentials:'same-origin'})
+   .then(function(r){return r.json()});
+ }).then(function(d){
+  if(d&&d.allowed)door();else notFound();
+ }).catch(localDoor);
+})();
+</script></body></html>
