@@ -3439,7 +3439,7 @@ document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p
 markNavActive();
 $('#pageTitle').textContent=m[2];$('#pageSub').textContent=m[3];
 try{if(location.hash!=='#'+id){if(window.__cmsHashNav)history.replaceState(null,'','#'+id);else history.pushState(null,'','#'+id)}}catch(e){}
-if(window.__navSessionTouched)closeSide(false,false);scrollTo({top:0});if(id==='artikel')setTimeout(initBlockEditor,0);if(id==='berita'&&!_beritaData)setTimeout(loadBerita,0);if(id==='toko'&&!(typeof _tokoData!=='undefined'&&_tokoData))setTimeout(loadToko,0);}
+if(window.__navSessionTouched)closeSide(false,false);scrollTo({top:0});if(id==='artikel')setTimeout(initBlockEditor,0);if(id==='berita'&&!_beritaData)setTimeout(loadBerita,0);if(id==='toko'&&!(typeof _tokoData!=='undefined'&&_tokoData))setTimeout(loadToko,0);if(id==='dashboard'&&typeof loadNotif==='function')setTimeout(loadNotif,0);}
 const badge=s=>`<span class="badge ${/Terbit|Aktif|Setujui|Tersedia|ok/i.test(s)?'ok':/Spam|Hapus|gagal|Habis/i.test(s)?'bad':/Draf|Jadwal|undang|tunggu|Pre-order/i.test(s)?'warn':''}">${esc(s)}</span>`;
 const empty=(t,d,btn='')=>{const _k=String(t).toLowerCase();const _ic=_k.includes('artikel')?'✎':_k.includes('halaman')?'❏':_k.includes('komentar')?'✉':_k.includes('pesan')?'✉':_k.includes('media')?'▣':_k.includes('foto')||_k.includes('galeri')?'❖':_k.includes('faq')?'?':_k.includes('acara')?'◷':_k.includes('tim')?'♙':_k.includes('testimoni')?'★':_k.includes('proyek')?'◆':_k.includes('tema')?'◐':_k.includes('produk')?'▦':'✦';return `<div class="empty" data-icon="${_ic}"><h3>${t}</h3><p class="muted">${d}</p>${btn}</div>`};
 const tbl=(head,rows)=>`<div class="table-wrap"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -3744,19 +3744,27 @@ async function addRedaksi(){
    progres/sertifikat. Secret hanya dikirim ke server dan tidak
    pernah ditampilkan lagi. Tanpa backend: kursus/order lokal. */
 function serverToko(){return !!(window.CmsStore&&CmsStore.backendAvailable&&CmsStore.authenticated&&CmsStore.api&&CmsStore.api.commerce)}
-let _tokoData=null,_tokoLoading=false;
+let _tokoData=null,_tokoLoading=false,_notifData=null;
+async function loadNotif(){
+ if(_notifData||!serverToko())return;
+ try{_notifData=await CmsStore.api.commerce.notifications();
+  if(currentPanel==='dashboard'){render();go('dashboard')}}catch(e){}}
 async function loadToko(){
  if(_tokoLoading)return;_tokoLoading=true;
  try{
   if(serverToko()){
-   const [set,pay,cur,enr,cert]=await Promise.all([
+   const [set,pay,cur,enr,cert,rep,notif]=await Promise.all([
     isAdmin()?CmsStore.api.commerce.settings().catch(()=>({settings:{}})):Promise.resolve({settings:{}}),
     CmsStore.api.commerce.payments().catch(()=>({payments:[]})),
     CmsStore.api.commerce.courses().catch(()=>({courses:[]})),
     CmsStore.api.commerce.enrollments().catch(()=>({enrollments:[]})),
-    CmsStore.api.commerce.certificates().catch(()=>({certificates:[]}))]);
+    CmsStore.api.commerce.certificates().catch(()=>({certificates:[]})) ,
+    isAdmin()?CmsStore.api.commerce.report(30).catch(()=>null):Promise.resolve(null),
+    CmsStore.api.commerce.notifications().catch(()=>null)]);
    _tokoData={settings:set.settings||{},payments:pay.payments||[],courses:cur.courses||[],
-    enrollments:enr.enrollments||[],certificates:cert.certificates||[],server:true,modules:{},lessons:{}};
+    enrollments:enr.enrollments||[],certificates:cert.certificates||[],server:true,modules:{},lessons:{},
+    report:rep||null,notifications:notif||null};
+   if(notif)_notifData=notif;
   }else{
    _tokoData={settings:db.paymentSettings||{provider:'manual',mode:'sandbox',manual:{}},
     payments:db.orders||[],courses:db.courses||[],enrollments:db.enrollments||[],
@@ -3881,7 +3889,7 @@ ${allowedMenus().includes('template')?`<button class="btn ghost" onclick="go('te
 ${isAdmin()?`<button class="btn ghost" onclick="exportBackup()">⛨ Backup sekarang</button>`:''}
 <a class="btn ghost" href="../" target="_blank" rel="noopener" style="text-decoration:none">👁 Lihat Website</a></div>
 <h3 style="margin-top:22px">Status situs</h3>
-<p class="muted">Domain: <b>${esc(st.domain||location.hostname)}</b>${st.domain?'':' (otomatis)'}<br>Template aktif: <b>${esc(activeTheme?activeTheme.name:'belum ada')}</b><br>Alamat login: <code>/${esc(st.loginPath||'admin')}</code>${(st.loginPath||'admin')==='admin'?' (bawaan)':''}<br>Mode perawatan: <b>${maintenanceActive(st)?'Aktif':'Nonaktif'}</b><br>Skor keamanan: <b>${securityScore()}/100</b></p>
+<p class="muted">Domain: <b>${esc(st.domain||location.hostname)}</b>${st.domain?'':' (otomatis)'}<br>Template aktif: <b>${esc(activeTheme?activeTheme.name:'belum ada')}</b><br>Alamat login: <code>/${esc(st.loginPath||'admin')}</code>${(st.loginPath||'admin')==='admin'?' (bawaan)':''}<br>Mode perawatan: <b>${maintenanceActive(st)?'Aktif':'Nonaktif'}</b><br>Skor keamanan: <b>${securityScore()}/100</b>${_notifData&&_notifData.total?'<br>Perlu perhatian: <b>'+_notifData.total+'</b> (order pending '+_notifData.order_pending+' · pesan baru '+_notifData.pesan_baru+' · komentar menunggu '+_notifData.komentar_pending+' · berita menunggu '+_notifData.berita_pending+')':''}</p>
 <div class="progress"><i style="width:${securityScore()}%"></i></div>
 <h3 style="margin-top:22px">Aktivitas terakhir</h3>
 ${db.audit&&db.audit.length?tbl(['Waktu','Aktivitas'],db.audit.slice(0,6).map(a=>`<tr><td>${esc(a[0])}</td><td>${esc(a[1])}</td></tr>`).join('')):'<p class="muted">Belum ada aktivitas tercatat.</p>'}
@@ -4245,6 +4253,7 @@ ${[['manual','Transfer manual'],['qris','QRIS statis'],['midtrans','Midtrans'],[
 <div class="row" style="margin-top:12px"><button class="btn" onclick="savePaymentSettings()">Simpan Pengaturan Pembayaran</button>
 <button class="btn ghost" onclick="loadToko()">Muat Ulang Data</button></div></div>
 <div class="card" style="margin-top:16px"><h3>Order (${d.payments.length})</h3>
+${d.server&&d.report?`<p class="muted">Laporan 30 hari: omzet lunas <b>${fmtRp(d.report.omzet_lunas)}</b> dari ${d.report.order_lunas} order lunas · pending ${d.report.by_status.pending} · gagal ${d.report.by_status.failed} · kedaluwarsa ${d.report.by_status.expired}${d.report.produk_terlaris&&d.report.produk_terlaris.length?' · terlaris: <b>'+esc(d.report.produk_terlaris[0].name)+'</b> ('+d.report.produk_terlaris[0].qty+')':''} <a class="btn ghost small" href="/api/payments/export.csv?range=30">Unduh CSV</a></p>`:''}
 ${d.payments.length?tbl(['Order','Item','Nominal','Provider','Status','Aksi'],
  d.payments.map(o=>`<tr><td><b>${esc(o.external_id||('#'+o.id))}</b><br><span class="muted">${esc(o.customer_name||o.customer_email||'')}</span></td><td>${esc(o.purpose||'')}</td><td>${fmtRp(o.amount)}</td><td>${esc(o.provider||'manual')} · ${esc(o.mode||'')}</td><td>${badge(statusId(o.status))}</td><td><div class="row">${o.checkout_url?`<a class="btn ghost small" href="${esc(o.checkout_url)}" target="_blank" rel="noopener noreferrer">Buka Checkout</a>`:''}${o.status==='pending'?`<button class="btn small" onclick="confirmOrder(${Number(o.id)},'paid')">Konfirmasi Lunas</button><button class="btn ghost small" onclick="confirmOrder(${Number(o.id)},'failed')">Gagal</button><button class="btn ghost small" onclick="confirmOrder(${Number(o.id)},'expired')">Kedaluwarsa</button>`:''}</div></td></tr>`).join(''))
  :empty('Belum ada order','Checkout produk/kursus yang masuk akan tampil di sini dengan status pending sampai webhook/konfirmasi admin.')}</div>

@@ -253,6 +253,8 @@ store.api={
    {method:'POST',headers:{'x-csrf-token':csrfToken()},
     body:JSON.stringify(payload||{})})},
   payments:function(){return apiFetch('/api/payments')},
+  report:function(days){return apiFetch('/api/payments/report?range='+(days||30))},
+  notifications:function(){return apiFetch('/api/notifications/summary')},
   paymentStatus:function(id,status){return apiFetch('/api/payments/'+encodeURIComponent(id),
    {method:'PATCH',headers:{'x-csrf-token':csrfToken()},
     body:JSON.stringify({status:status})})},

@@ -761,9 +761,10 @@ async function consumeRecovery(env,userId,code){
   'SELECT id FROM recovery_codes WHERE user_id=? AND code_hash=? AND used_at IS NULL')
   .bind(userId,hash).first();
  if(!row)return false;
- await env.DB.prepare('UPDATE recovery_codes SET used_at=? WHERE id=?')
+ const r=await env.DB.prepare(
+  'UPDATE recovery_codes SET used_at=? WHERE id=? AND used_at IS NULL')
   .bind(Math.floor(Date.now()/1000),row.id).run();
- return true}
+ return !!(r.meta&&r.meta.changes)}
 
 function json(data, status = 200, extra = {}) {
   const headers = new Headers({
@@ -831,7 +832,16 @@ async function createBackup(env, kind, userId) {
   const data = { app: 'masaan', kind, created_at: Math.floor(Date.now()/1000), tables: {} };
   for (const t of BACKUP_TABLES) {
     const rows = await env.DB.prepare(`SELECT * FROM ${t}`).all();
-    data.tables[t] = rows.results || [];
+    /* fix232 BLOB (data media D1) diserialisasi base64 bertanda;
+       JSON.stringify Uint8Array mentah merusak data biner. */
+    data.tables[t] = (rows.results || []).map(r => {
+      const out = {};
+      for (const [k, v] of Object.entries(r))
+        out[k] = (v instanceof Uint8Array || v instanceof ArrayBuffer)
+          ? { __blob_b64: b64Chunked(v instanceof ArrayBuffer ? v : v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)) }
+          : v;
+      return out;
+    });
   }
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key,
@@ -889,19 +899,74 @@ async function restoreBackup(env, row, userId) {
   const data = JSON.parse(new TextDecoder().decode(plain));
   if ((data.app !== 'masaan' && data.app !== LEGACY_NAME) || !data.tables || typeof data.tables !== 'object')
     throw new Error('isi backup tidak valid; restore ditolak');
+  /* fix232 validasi SEBELUM menghapus apa pun: kolom wajib
+     dikenal skema tabelnya, nilai wajib skalar. Backup rusak/
+     asing ditolak utuh, database tidak setengah kosong. */
+  const tableCols = {};
+  for (const t of BACKUP_TABLES) {
+    const info = await env.DB.prepare(`PRAGMA table_info(${t})`).all();
+    tableCols[t] = new Set((info.results || []).map(x => x.name));
+  }
+  for (const t of BACKUP_TABLES) {
+    const rows = Array.isArray(data.tables[t]) ? data.tables[t] : [];
+    for (const r of rows) {
+      if (!r || typeof r !== 'object' || Array.isArray(r))
+        throw new Error('isi backup tidak valid; restore ditolak');
+      for (const [c, v] of Object.entries(r)) {
+        if (!tableCols[t].has(c))
+          throw new Error('kolom backup tidak dikenal (' + t + '.' + c + '); restore ditolak');
+        if (v !== null && !['string','number'].includes(typeof v)
+            && !(v && typeof v === 'object'
+              && (typeof v.__blob_b64 === 'string'
+                || Object.keys(v).every(k => /^\d+$/.test(k)))))
+          throw new Error('nilai backup tidak valid; restore ditolak');
+      }
+    }
+  }
+  const beforeUser = userId ? await env.DB.prepare(
+    'SELECT id,username,email,role FROM users WHERE id=?').bind(userId).first()
+    .catch(() => null) : null;
   let restored = 0;
   for (const t of BACKUP_TABLES) {
     const rows = Array.isArray(data.tables[t]) ? data.tables[t] : [];
     await env.DB.prepare(`DELETE FROM ${t}`).run();
     for (const r of rows) {
-      const cols = Object.keys(r).filter(c => /^[a-z_][a-z0-9_]*$/.test(c));
+      const cols = Object.keys(r);
       if (!cols.length) continue;
       await env.DB.prepare(
         `INSERT INTO ${t}(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`)
-        .bind(...cols.map(c => r[c])).run();
+        .bind(...cols.map(c => {
+          const v = r[c];
+          if (v && typeof v === 'object' && typeof v.__blob_b64 === 'string')
+            return unb64(v.__blob_b64);
+          if (v && typeof v === 'object')
+            return Uint8Array.from(Object.keys(v).sort((a, b) => a - b)
+              .map(k => v[k] & 255));
+          return v;
+        })).run();
       restored++;
     }
   }
+  /* fix232 sesi lama dicabut: identitas user hasil restore bisa
+     berbeda dan sesi lama tidak boleh menempel ke identitas
+     baru. Pengecualian hanya administrator yang melakukan
+     restore bila id+username+email+role hasil restore sama
+     persis, agar ia tidak terlempar keluar tanpa sebab. */
+  const afterUser = beforeUser ? await env.DB.prepare(
+    'SELECT id,username,email,role FROM users WHERE id=?').bind(userId).first()
+    .catch(() => null) : null;
+  const sameAdmin = beforeUser && afterUser
+    && beforeUser.role === 'administrator'
+    && afterUser.role === 'administrator'
+    && beforeUser.username === afterUser.username
+    && beforeUser.email === afterUser.email;
+  if (sameAdmin)
+    await env.DB.prepare('DELETE FROM sessions WHERE user_id<>?')
+      .bind(userId).run().catch(() => {});
+  else
+    await env.DB.prepare('DELETE FROM sessions').run().catch(() => {});
+  await env.DB.prepare('UPDATE api_tokens SET revoked_at=? WHERE revoked_at IS NULL')
+    .bind(Math.floor(Date.now() / 1000)).run().catch(() => {});
   await audit(env, userId, 'backup.restore', row.r2_key);
   return restored;
 }
@@ -1963,6 +2028,8 @@ export const MCP_TOOLS=[
 export function isPublicFeedUrl(raw){
  let u;try{u=new URL(String(raw||''))}catch(e){return false}
  if(u.protocol!=='https:')return false;
+ if(u.username||u.password)return false;
+ if(u.port&&u.port!=='443')return false;
  const h=u.hostname.toLowerCase().replace(/^\[|\]$/g,'');
  if(!h||h==='localhost'||h.endsWith('.local')||h.endsWith('.internal'))return false;
  if(h.includes(':'))return false; // literal IPv6 ditolak
@@ -2000,8 +2067,9 @@ export function parseFeed(xml,limit){
   let ok=false;try{const u=new URL(link);ok=/^https?:$/.test(u.protocol);link=u.href}catch(e){}
   if(title&&ok)out.push({title,url:link,summary})}
  return out}
-async function fetchFeedItems(feedUrl){
+async function fetchFeedItems(feedUrl,depth){
  if(!isPublicFeedUrl(feedUrl))throw new Error('URL feed tidak aman/tidak publik');
+ if((depth||0)>3)throw new Error('redirect feed terlalu banyak');
  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),10000);
  try{
   const res=await fetch(feedUrl,{signal:ctrl.signal,redirect:'manual',
@@ -2010,11 +2078,22 @@ async function fetchFeedItems(feedUrl){
    const loc=res.headers.get('location')||'';
    const next=new URL(loc,feedUrl).href;
    if(!isPublicFeedUrl(next))throw new Error('redirect feed ke alamat tidak aman ditolak');
-   return fetchFeedItems(next)}
+   return fetchFeedItems(next,(depth||0)+1)}
   if(!res.ok)throw new Error('feed menjawab HTTP '+res.status);
   const len=Number(res.headers.get('content-length')||0);
   if(len>1024*1024)throw new Error('feed terlalu besar (maks 1 MB)');
-  const xml=(await res.text()).slice(0,1024*1024);
+  /* baca streaming dengan cap 1 MB, bukan text() penuh dulu */
+  let xml='';
+  if(res.body&&res.body.getReader){
+   const reader=res.body.getReader();const dec=new TextDecoder();
+   let total=0;
+   for(;;){const{done,value}=await reader.read();if(done)break;
+    total+=value.byteLength;
+    if(total>1024*1024){await reader.cancel().catch(()=>{});
+     throw new Error('feed terlalu besar (maks 1 MB)')}
+    xml+=dec.decode(value,{stream:true})}
+   xml+=dec.decode();
+  }else xml=(await res.text()).slice(0,1024*1024);
   const items=parseFeed(xml,50);
   if(!items.length)throw new Error('feed tidak berisi item RSS/Atom yang valid');
   return items;
@@ -2027,7 +2106,8 @@ async function aiTokenUser(req,env){
    FROM api_tokens t JOIN users u ON u.id=t.user_id WHERE t.token_hash=?`)
   .bind(await sha256hex(m[1].trim())).first();
  const now=Math.floor(Date.now()/1000);
- if(!row||row.revoked_at||!row.active||(row.expires_at&&row.expires_at<=now))return null;
+ if(!row||row.revoked_at||!row.active||row.role!=='administrator'
+  ||(row.expires_at&&row.expires_at<=now))return null;
  const hits=await env.DB.prepare(
   'SELECT COUNT(*) AS n FROM api_token_hits WHERE token_id=? AND created_at>?')
   .bind(row.id,now-60).first();
@@ -2205,20 +2285,56 @@ function updateError(status, code, message, extra = {}) {
   e.updateError = true; e.status = status; e.code = code; e.extra = extra;
   return e;
 }
-async function fetchUpdateBytes(url, maxBytes, label) {
+export const UPDATE_PUBLIC_KEY_DEFAULT =
+  '7W9hPpH-nhWBnJ5BGimg8wEWVXdxvz10i3zP-9SKHr0';
+async function fetchUpdateBytes(url, maxBytes, label, depth) {
+  /* fix232 redirect diikuti manual maks 3x dan tiap tujuan
+     divalidasi https publik; body dibaca streaming dengan cap. */
+  if ((depth || 0) > 3)
+    throw updateError(502, 'unduh_gagal', 'redirect ' + label + ' terlalu banyak');
+  if (!isPublicHttpsUrl(url))
+    throw updateError(422, 'url_tidak_aman', label + ' wajib https publik');
   let r;
   try {
-    const opts = { headers: { accept: 'application/json, text/javascript, */*' } };
+    const opts = { headers: { accept: 'application/json, text/javascript, */*' },
+      redirect: 'manual' };
     try { opts.signal = AbortSignal.timeout(20000); } catch { /* runtime lama */ }
     r = await fetch(url, opts);
   } catch { throw updateError(502, 'unduh_gagal', 'gagal mengambil ' + label + ' server update'); }
+  if (r.status >= 300 && r.status < 400) {
+    const next = new URL(r.headers.get('location') || '', url).href;
+    return fetchUpdateBytes(next, maxBytes, label, (depth || 0) + 1);
+  }
   if (!r.ok) throw updateError(502, 'unduh_gagal', 'server update menjawab ' + r.status + ' untuk ' + label);
   const declared = Number(r.headers.get('content-length') || 0);
   if (declared > maxBytes) throw updateError(422, 'paket_terlalu_besar', label + ' melebihi batas ukuran aman');
-  let bytes;
-  try { bytes = new Uint8Array(await r.arrayBuffer()); }
-  catch { throw updateError(502, 'unduh_gagal', 'gagal membaca ' + label + ' server update'); }
-  if (bytes.length > maxBytes) throw updateError(422, 'paket_terlalu_besar', label + ' melebihi batas ukuran aman');
+  const chunks = []; let total = 0;
+  try {
+    if (r.body && r.body.getReader) {
+      const reader = r.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => {});
+          throw updateError(422, 'paket_terlalu_besar', label + ' melebihi batas ukuran aman');
+        }
+        chunks.push(value);
+      }
+    } else {
+      const buf = new Uint8Array(await r.arrayBuffer());
+      if (buf.length > maxBytes)
+        throw updateError(422, 'paket_terlalu_besar', label + ' melebihi batas ukuran aman');
+      chunks.push(buf); total = buf.length;
+    }
+  } catch (e) {
+    if (e && e.updateError) throw e;
+    throw updateError(502, 'unduh_gagal', 'gagal membaca ' + label + ' server update');
+  }
+  const bytes = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) { bytes.set(c, off); off += c.byteLength; }
   return bytes;
 }
 async function sha256BytesHex(bytes) {
@@ -2341,15 +2457,20 @@ async function installUpdate(env, user) {
     if (!codeText.trim() || codeText.includes('\0') || !/export\s+default\b/.test(codeText))
       throw updateError(422, 'paket_bukan_worker_js',
         'paket update wajib worker.js satu file dengan export default; zip/binary ditolak');
+    /* fix232 tanda tangan Ed25519 WAJIB: SHA-256 dari manifest
+       yang sama tidak cukup. Kunci publik bawaan dipakai bila
+       env UPDATE_PUBLIC_KEY tidak dipasang pemilik. */
     const signaturePresent = !!String(manifest.signature || '').trim();
-    const publicKeyPresent = !!String(env.UPDATE_PUBLIC_KEY || '').trim();
-    let signatureVerified = false;
-    if (signaturePresent && publicKeyPresent) {
-      signatureVerified = await verifyUpdateSignature(manifest, env.UPDATE_PUBLIC_KEY);
-      if (!signatureVerified)
-        throw updateError(422, 'tanda_tangan_tidak_valid',
-          'tanda tangan Ed25519 manifest tidak valid; install ditolak tanpa backup/migrasi');
-    }
+    const updatePublicKey = String(env.UPDATE_PUBLIC_KEY || '').trim()
+      || UPDATE_PUBLIC_KEY_DEFAULT;
+    if (!signaturePresent)
+      throw updateError(422, 'tanda_tangan_wajib',
+        'manifest update tidak bertanda tangan; install ditolak tanpa backup/migrasi');
+    const signatureVerified =
+      await verifyUpdateSignature(manifest, updatePublicKey);
+    if (!signatureVerified)
+      throw updateError(422, 'tanda_tangan_tidak_valid',
+        'tanda tangan Ed25519 manifest tidak valid; install ditolak tanpa backup/migrasi');
     // Semua verifikasi lolos: backup wajib sebelum deploy/migrasi.
     try { backup = await createBackup(env, 'pre-update', user.id); }
     catch (e) { throw updateError(503, 'backup_gagal',
@@ -6138,7 +6259,7 @@ export function sanitizeStateForSync(data) {
    terlindungi hanya metadata + locked:1; isi/hash/salt dibuang,
    buka kunci lewat POST /api/public/unlock di server. */
 const PUB_SETTINGS = ['siteName','siteTitle','siteDesc','tagline','wa',
-  'logoId','domain','loginPath','homeMode','homePageSlug',
+  'logoId','domain','homeMode','homePageSlug',
   'menuModeHeader','menuModeBottom','maintenance','maintenanceTitle',
   'maintenanceMsg','maintenanceUntil','perPage','commentsEnabled',
   'commentsModeration','commentsCloseDays','searchVisibility',
@@ -6176,6 +6297,19 @@ export function sanitizePublicState(data) {
   const shown = v => (Array.isArray(v) ? v : [])
     .filter(x => x && typeof x === 'object' && !Array.isArray(x)
       && x.status !== 'Sembunyi');
+  /* fix232 media publik hanya yang dirujuk konten yang tampil
+     (artikel terbit, katalog/galeri/tim/portofolio tampil, logo,
+     avatar penulis); media tak terbit tidak ikut bocor. */
+  const mediaRefs = new Set();
+  const refId = v => { if (v) mediaRefs.add(String(v)); };
+  refId(d.settings && d.settings.logoId);
+  if (d.admin) refId(d.admin.avatarId);
+  for (const u of (Array.isArray(d.users) ? d.users : []))
+    if (Array.isArray(u)) refId(u[10]);
+  for (const x of (Array.isArray(d.articles) ? d.articles : []))
+    if (pubArt(x)) refId(x.imgId);
+  for (const key of ['products','events','testimonials','gallery','team','portfolio'])
+    for (const x of shown(d[key])) refId(x.imgId);
   const settings = {};
   if (d.settings && typeof d.settings === 'object')
     for (const k of PUB_SETTINGS)
@@ -6247,12 +6381,13 @@ export function sanitizePublicState(data) {
       imgId: 64, imgSrc: 200, demoSeed: 20, status: 20, pin: 2 })),
     team: shown(d.team).map(x => pubPick(x, {
       id: 64, name: 80, role: 100, cat: 80, bio: 600, exp: 80,
-      imgId: 64, wa: 20, email: 120, web: 300, status: 20, pin: 2 })),
+      imgId: 64, wa: 20, web: 300, status: 20, pin: 2 })),
     portfolio: shown(d.portfolio).map(x => pubPick(x, {
       id: 64, title: 160, cat: 80, client: 100, loc: 100, year: 6,
       desc: 1200, result: 300, imgId: 64, web: 300, status: 20, pin: 2 })),
     media: (Array.isArray(d.media) ? d.media : [])
-      .filter(m => m && typeof m === 'object' && !Array.isArray(m))
+      .filter(m => m && typeof m === 'object' && !Array.isArray(m)
+        && mediaRefs.has(String(m.id || '')))
       .map(m => { const u = String(m.url || m.src || '');
         return { id: String(m.id || '').slice(0, 64),
           name: String(m.name || 'gambar').slice(0, 160),
@@ -6268,7 +6403,11 @@ export function sanitizePublicState(data) {
         color: String(t.color || '').slice(0, 120),
         demo: !!t.demo, bawaan: !!t.bawaan,
         tplVersion: Number(t.tplVersion) || 0,
-        html: typeof t.html === 'string' ? t.html.slice(0, 2000000) : '',
+        /* fix232 html hanya tema AKTIF (memang tampil publik);
+           html tema lain/premium tidak dibagikan tanpa login. */
+        html: (typeof t.html === 'string'
+          && String(t.id || '') === String(d.activeTheme || ''))
+          ? t.html.slice(0, 2000000) : '',
         sections: pubRows(t.sections, 5, 60),
         replacements: pubRows(t.replacements, 4, 500),
         visual: sanitizeThemeVisual(t.visual) })),
@@ -6460,19 +6599,29 @@ async function ensurePublicCols(env) {
 }
 /* Rate-limit kiriman publik: hash IP+kontak di login_attempts,
    IP mentah tidak disimpan dan tidak dikembalikan. */
-async function publicRateOk(req, env, kind, contact) {
+async function publicRateOk(req, env, kind, contact, limit = 5) {
   const ip = req.headers.get('cf-connecting-ip')
     || String(req.headers.get('x-forwarded-for') || '').split(',')[0].trim()
     || 'tanpa-ip';
   const ident = 'public:' + kind + ':'
     + (await sha256hex(ip + '|' + String(contact || '').toLowerCase())).slice(0, 40);
+  const ipIdent = 'public-ip:' + kind + ':'
+    + (await sha256hex(ip)).slice(0, 40);
   const now = Math.floor(Date.now() / 1000);
   const row = await env.DB.prepare(
     'SELECT COUNT(*) AS n FROM login_attempts WHERE ident=? AND created_at>?')
     .bind(ident, now - 600).first();
-  if (row && row.n >= 5) return false;
+  if (row && row.n >= limit) return false;
+  /* fix232 batas kedua per IP saja (3x lipat): mengganti
+     email/nama tiap kiriman tidak lagi mengosongkan hitungan. */
+  const ipRow = await env.DB.prepare(
+    'SELECT COUNT(*) AS n FROM login_attempts WHERE ident=? AND created_at>?')
+    .bind(ipIdent, now - 600).first();
+  if (ipRow && ipRow.n >= limit * 3) return false;
   await env.DB.prepare('INSERT INTO login_attempts(ident,ok,created_at) VALUES(?,1,?)')
     .bind(ident, now).run();
+  await env.DB.prepare('INSERT INTO login_attempts(ident,ok,created_at) VALUES(?,1,?)')
+    .bind(ipIdent, now).run();
   await env.DB.prepare('DELETE FROM login_attempts WHERE ident LIKE ? AND created_at<?')
     .bind('public:%', now - 86400).run().catch(() => {});
   return true;
@@ -6759,8 +6908,21 @@ export const LICENSE_CATALOG = {
   premium_templates: ['salon'],
   business_features: ['payment-gateway', 'checkout-otomatis', 'booking-lanjutan', 'kursus-berbayar', 'invoice'],
 };
+/* Kunci PUBLIK lisensi bawaan (aman dipublikasikan): penegakan
+   Pro aktif sejak install walau env belum dipasang. Kunci
+   privat penerbit hanya di dashboard penjual pemilik. */
+export const LICENSE_PUBLIC_KEY_DEFAULT =
+  '5W8fyKwM5YBiIlbruas6qzrwEpyTMrcttaYfsjz8P1o';
+export function licensePublicKey(env = {}) {
+  return String(env.LICENSE_PUBLIC_KEY || '').trim()
+    || LICENSE_PUBLIC_KEY_DEFAULT;
+}
 export function licenseEnforced(env = {}) {
-  return !!String(env.LICENSE_PUBLIC_KEY || '').trim();
+  /* Pemilik situs sendiri boleh mematikan penegakan secara
+     eksplisit lewat env (tidak pernah dipasang installer). */
+  if (String(env.LICENSE_ENFORCEMENT || '').toLowerCase() === 'off')
+    return false;
+  return !!licensePublicKey(env);
 }
 export function normalizeLicenseDomain(value) {
   return String(value || '').trim().toLowerCase()
@@ -6832,7 +6994,8 @@ async function handle(req, env) {
      aset nyata dari rute SPA; aset tetap dilayani binding ASSETS
      tanpa menyentuh D1. Rute Worker murni tetap di bawah. */
   const workerFirst = path.startsWith('/api/') || path.startsWith('/media/')
-    || path === '/sitemap.xml' || path === '/feed.xml' || path === '/robots.txt';
+    || path === '/sitemap.xml' || path === '/feed.xml' || path === '/robots.txt'
+    || path === '/.well-known/security.txt';
   if (env.DB) await ensureSchema(env);
   if (!workerFirst && env.ASSETS && env.ASSETS.fetch) {
     /* fix193: /admin hanya pintu bila server memang bawaan admin,
@@ -6901,12 +7064,38 @@ async function handle(req, env) {
     });
   }
   if (!env.DB) return err(503, 'backend belum terkonfigurasi (binding DB kosong)');
-  if (method !== 'GET' && !(path === '/api/media' && method === 'POST')) {
-    const len = Number(req.headers.get('content-length') || 0);
+  if (method !== 'GET' && method !== 'HEAD'
+      && !(path === '/api/media' && method === 'POST')) {
     const cap = (path === '/api/state' && method === 'PUT') ? STATE_MAX_BYTES : MAX_JSON_BYTES;
+    const len = Number(req.headers.get('content-length') || 0);
     if (Number.isFinite(len) && len > cap) return err(413, 'body terlalu besar');
+    /* fix232 body chunked tanpa Content-Length tetap dibatasi:
+       dibaca sekali dengan cap, lalu request dibangun ulang. */
+    if (!req.headers.get('content-length') && req.body) {
+      const buf = await req.arrayBuffer().catch(() => null);
+      if (!buf) return err(400, 'body tidak valid');
+      if (buf.byteLength > cap) return err(413, 'body terlalu besar');
+      req = new Request(req.url, { method, headers: req.headers, body: buf });
+    }
   }
 
+  /* fix232 security.txt: jalur laporan celah keamanan resmi
+     (RFC 9116) agar peneliti keamanan tahu harus melapor ke mana.
+     Kontak memakai email publik pemilik dari pengaturan situs bila
+     ada; tanpa email, arahkan ke halaman kontak situs sendiri. */
+  if ((method === 'GET' || method === 'HEAD') && path === '/.well-known/security.txt') {
+    const st = await siteSettings(env);
+    const mail = String(st.contactEmail || st.email || '').trim();
+    const contact = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)
+      ? 'mailto:' + mail : url.origin + '/kontak';
+    const exp = new Date(Date.now() + 365 * 86400e3).toISOString();
+    return textRes(req,
+      'Contact: ' + contact + '\n'
+      + 'Expires: ' + exp + '\n'
+      + 'Preferred-Languages: id, en\n'
+      + 'Canonical: ' + url.origin + '/.well-known/security.txt\n',
+      'text/plain; charset=utf-8');
+  }
   if ((method === 'GET' || method === 'HEAD') && path === '/robots.txt') {
     const st = await siteSettings(env);
     if (String(st.searchVisibility || '').toLowerCase() === 'noindex')
@@ -6979,7 +7168,7 @@ async function handle(req, env) {
       return err(503, 'kunci publik lisensi belum dipasang di situs ini');
     const body = await req.json().catch(() => null);
     const code = String(body?.code || '').trim();
-    const payload = await verifyLicenseCode(code, env.LICENSE_PUBLIC_KEY);
+    const payload = await verifyLicenseCode(code, licensePublicKey(env));
     if (!payload) return err(400, 'kode lisensi tidak valid atau kedaluwarsa');
     const domain = normalizeLicenseDomain(url.hostname);
     if (normalizeLicenseDomain(payload.domain) !== domain)
@@ -7006,8 +7195,11 @@ async function handle(req, env) {
     return json({ ok: true, idempotent: !!existing, domain,
       plans: lic.plans, templates: lic.templates, features: lic.features });
   }
-  if (path === '/api/health' && method === 'GET')
-    return json({ ok: true, service: 'cms-backend', version: '0.2.0-fondasi' });
+  if (path === '/api/health' && (method === 'GET' || method === 'HEAD')) {
+    const res = json({ ok: true, service: 'cms-backend', version: '0.2.0-fondasi' });
+    return method === 'HEAD'
+      ? new Response(null, { status: 200, headers: res.headers }) : res;
+  }
   /* fix193: hanya jawab boleh/tidak untuk alamat yang dibuka,
      alamat custom server tidak dibocorkan ke pemanggil. */
   if (path === '/api/auth/door' && method === 'GET') {
@@ -7080,6 +7272,13 @@ async function handle(req, env) {
         'SELECT schema_version,revision,data_json,updated_at FROM site_state WHERE id=1').first();
       if (!row) return json({ ok: true, schemaVersion: 1, revision: 0, data: null, updated_at: null });
       let data = null; try { data = JSON.parse(row.data_json); } catch { data = null; }
+      /* fix232 editor tidak menerima hash kata sandi konten. */
+      if (data && user.role !== 'administrator') {
+        for (const a of (Array.isArray(data.articles) ? data.articles : []))
+          if (a && typeof a === 'object') { delete a.passHash; delete a.passSalt; }
+        for (const pg of (Array.isArray(data.pages) ? data.pages : []))
+          if (Array.isArray(pg)) pg[5] = '';
+      }
       return json({ ok: true, schemaVersion: row.schema_version, revision: row.revision,
         data, updated_at: row.updated_at });
     }
@@ -7093,6 +7292,41 @@ async function handle(req, env) {
     if (errs.length) return err(400, errs.join('; '));
     const clean = sanitizeStateForSync(body.data);
     if (!clean) return err(400, 'data state tidak valid');
+    /* fix232 editor boleh menyunting konten, tetapi tidak boleh
+       mengganti tema/plugin/pengaturan berbahaya: nilai server
+       yang lama dipertahankan apa adanya (anti stored-XSS ke
+       sesi administrator + defacement lewat state sync). */
+    if (user.role !== 'administrator') {
+      const curRow = await env.DB.prepare(
+        'SELECT data_json FROM site_state WHERE id=1').first();
+      let curData = null;
+      try { curData = curRow ? JSON.parse(curRow.data_json) : null; } catch { curData = null; }
+      if (!curData)
+        return err(403, 'state awal hanya bisa dibuat administrator');
+      clean.themes = curData.themes;
+      clean.activeTheme = curData.activeTheme;
+      clean.defaultThemeAdded = curData.defaultThemeAdded;
+      clean.plugins = curData.plugins;
+      clean.users = curData.users;
+      clean.admin = curData.admin;
+      clean.settings = { ...(clean.settings || {}) };
+      for (const k of ['loginPath','customCss','domain','maintenance',
+          'maintenanceTitle','maintenanceMsg','maintenanceUntil',
+          'searchVisibility','adsensePub','adsenseSlot','gaId'])
+        if (curData.settings && curData.settings[k] !== undefined)
+          clean.settings[k] = curData.settings[k];
+        else delete clean.settings[k];
+      /* hash kata sandi konten lama dipertahankan bila editor
+         tidak mengubahnya (GET editor memang tidak menerimanya). */
+      const oldArt = new Map((Array.isArray(curData.articles) ? curData.articles : [])
+        .filter(a => a && a.slug).map(a => [String(a.slug), a]));
+      for (const a of (Array.isArray(clean.articles) ? clean.articles : [])) {
+        const old = a && oldArt.get(String(a.slug || ''));
+        if (old && old.passHash && !a.passHash) {
+          a.passHash = old.passHash; a.passSalt = old.passSalt; a.passVer = old.passVer;
+        }
+      }
+    }
     const themeId = String(clean.activeTheme || '').toLowerCase()
       .replace(/^theme-/, '');
     const premiumTheme = LICENSE_CATALOG.premium_templates.find(t => themeId.includes(t));
@@ -7133,7 +7367,12 @@ async function handle(req, env) {
   }
 
   if (path === '/api/auth/setup' && method === 'POST') {
-    if (!env.INSTALL_SECRET || !timingSafeEqual(req.headers.get('x-install-secret'), env.INSTALL_SECRET))
+    /* fix232 setup dibatasi per IP dan INSTALL_SECRET wajib
+       panjang; secret pendek tidak bisa di-brute-force online. */
+    if (!(await publicRateOk(req, env, 'setup', 'setup', 10)))
+      return err(429, 'terlalu banyak percobaan setup, coba lagi nanti');
+    if (!env.INSTALL_SECRET || String(env.INSTALL_SECRET).length < 24
+        || !timingSafeEqual(req.headers.get('x-install-secret'), env.INSTALL_SECRET))
       return err(403, 'rahasia install tidak valid');
     const existing = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
     if (existing && existing.n > 0) return err(409, 'setup sudah terkunci');
@@ -7165,12 +7404,28 @@ async function handle(req, env) {
       'SELECT COUNT(*) AS n FROM login_attempts WHERE ident=? AND ok=0 AND created_at>?')
       .bind(ident, now - LOCK_SECONDS).first();
     if (fails && fails.n >= MAX_FAIL) return err(429, 'terlalu banyak gagal login, coba lagi nanti');
+    /* fix232 password spraying lintas akun dari satu IP juga
+       dibatasi (20 gagal/15 menit per IP), bukan hanya per akun. */
+    const loginIp = req.headers.get('cf-connecting-ip')
+      || String(req.headers.get('x-forwarded-for') || '').split(',')[0].trim()
+      || 'tanpa-ip';
+    const ipIdent = 'login-ip:' + (await sha256hex(loginIp)).slice(0, 40);
+    const ipFails = await env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM login_attempts WHERE ident=? AND ok=0 AND created_at>?')
+      .bind(ipIdent, now - LOCK_SECONDS).first();
+    if (ipFails && ipFails.n >= 20)
+      return err(429, 'terlalu banyak gagal login, coba lagi nanti');
     const user = await env.DB.prepare(
       'SELECT * FROM users WHERE (username=? OR email=?) AND active=1').bind(ident, ident).first();
     let ok = false;
     if (user) {
       const { hash } = await hashPassword(String(body.password || ''), user.pass_salt);
       ok = timingSafeEqual(hash, user.pass_hash);
+    } else {
+      /* hash dummy agar waktu respons user tak ada ~ sama
+         (anti enumerasi akun lewat timing). */
+      await hashPassword(String(body.password || ''),
+        'AAAAAAAAAAAAAAAAAAAAAA==');
     }
     if (ok && user.totp_enabled) {
       const code = String(body.totp || body.code || '').trim();
@@ -7184,6 +7439,9 @@ async function handle(req, env) {
     }
     await env.DB.prepare('INSERT INTO login_attempts(ident,ok,created_at) VALUES(?,?,?)')
       .bind(ident, ok ? 1 : 0, now).run();
+    if (!ok) await env.DB.prepare(
+      'INSERT INTO login_attempts(ident,ok,created_at) VALUES(?,0,?)')
+      .bind(ipIdent, now).run();
     if (!ok) return err(401, 'username/email atau kata sandi salah');
     await audit(env, user.id, 'login', ident);
     return json({ ok: true, user: { id: user.id, username: user.username, email: user.email, role: user.role } },
@@ -7238,11 +7496,18 @@ async function handle(req, env) {
       { username: user.username, email: user.email });
     if (pwErr) return err(400, pwErr);
     const { hash, salt } = await hashPassword(String(body.password));
+    /* fix232 token dikonsumsi atomik: pemakaian paralel kedua
+       kalah dan ditolak, tidak bisa memakai token yang sama. */
+    const consumed = await env.DB.prepare(
+      'UPDATE password_resets SET used_at=? WHERE id=? AND used_at IS NULL')
+      .bind(now, row.id).run();
+    if (!consumed.meta || !consumed.meta.changes)
+      return err(400, 'token reset tidak valid atau kedaluwarsa');
     await env.DB.prepare('UPDATE users SET pass_hash=?,pass_salt=? WHERE id=?')
       .bind(hash, salt, user.id).run();
-    await env.DB.prepare('UPDATE password_resets SET used_at=? WHERE id=?')
-      .bind(now, row.id).run();
     await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(user.id).run();
+    await env.DB.prepare('UPDATE api_tokens SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL')
+      .bind(now, user.id).run().catch(() => {});
     await audit(env, user.id, 'password_reset.done', user.username);
     return json({ ok: true, message: 'Kata sandi diganti, silakan login lagi.' });
   }
@@ -7253,6 +7518,17 @@ async function handle(req, env) {
     const row = await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(user.id).first();
     const body = await req.json().catch(() => ({}));
     const now = Math.floor(Date.now() / 1000);
+    if (path === '/api/auth/2fa/setup' || path === '/api/auth/2fa/enable') {
+      /* fix232 memasang 2FA wajib sesi yang baru login (<15 mnt)
+         agar sesi lama yang dicuri tidak mengunci pemilik. */
+      const _ck4 = parseCookies(req.headers.get('cookie'));
+      const _tok = _ck4.masaan_session || _ck4[LEGACY_COOKIE_SESSION];
+      const sess = _tok ? await env.DB.prepare(
+        'SELECT created_at FROM sessions WHERE token_hash=?')
+        .bind(await sha256hex(_tok)).first() : null;
+      if (!sess || now - Number(sess.created_at || 0) > 900)
+        return err(403, 'login ulang dulu untuk mengatur 2FA');
+    }
     if (path === '/api/auth/2fa/setup') {
       if (row.totp_enabled) return err(409, '2FA sudah aktif');
       const secret = base32Encode(crypto.getRandomValues(new Uint8Array(20)));
@@ -7327,17 +7603,28 @@ async function handle(req, env) {
 
   if (path === '/api/articles' && method === 'GET') {
     const user = await currentUser(req, env);
-    const rows = user
+    const staff = user && ['administrator','editor'].includes(user.role);
+    const rows = staff
       ? await env.DB.prepare('SELECT id,slug,title,excerpt,status,author_id,created_at,updated_at FROM articles ORDER BY updated_at DESC LIMIT 100').all()
       : await env.DB.prepare("SELECT id,slug,title,excerpt,status,author_id,created_at,updated_at FROM articles WHERE status='published' ORDER BY updated_at DESC LIMIT 100").all();
-    return json({ ok: true, articles: rows.results || [] });
+    let list = rows.results || [];
+    if (user && user.role === 'author') {
+      const own = await env.DB.prepare(
+        'SELECT id,slug,title,excerpt,status,author_id,created_at,updated_at FROM articles WHERE author_id=? ORDER BY updated_at DESC LIMIT 100')
+        .bind(user.id).all();
+      const seen = new Set(list.map(x => x.id));
+      list = [...list, ...(own.results || []).filter(x => !seen.has(x.id))];
+    }
+    return json({ ok: true, articles: list });
   }
 
   const slugMatch = path.match(/^\/api\/articles\/([a-z0-9-]+)$/);
   if (slugMatch && method === 'GET') {
     const user = await currentUser(req, env);
     const row = await env.DB.prepare('SELECT * FROM articles WHERE slug=?').bind(slugMatch[1]).first();
-    if (!row || (row.status !== 'published' && !user)) return err(404, 'artikel tidak ditemukan');
+    const canDraft = user && (['administrator','editor'].includes(user.role)
+      || (user.role === 'author' && row && row.author_id === user.id));
+    if (!row || (row.status !== 'published' && !canDraft)) return err(404, 'artikel tidak ditemukan');
     return json({ ok: true, article: row });
   }
 
@@ -7345,6 +7632,7 @@ async function handle(req, env) {
     const user = await currentUser(req, env);
     if (!user) return err(401, 'belum login');
     if (!csrfOk(req, user)) return err(403, 'token CSRF tidak valid');
+    if (user.role === 'client') return err(403, 'role tidak boleh menulis artikel');
     const body = await req.json().catch(() => null);
     const errs = validateArticle(body);
     if (errs.length) return err(400, errs.join('; '));
@@ -7352,7 +7640,8 @@ async function handle(req, env) {
     const taken = await env.DB.prepare('SELECT id FROM articles WHERE slug=?').bind(slug).first();
     if (taken) slug = `${slug}-${Date.now().toString(36)}`;
     const now = Math.floor(Date.now() / 1000);
-    const status = body.status === 'published' && user.role !== 'author' ? 'published' : 'draft';
+    const status = body.status === 'published'
+      && ['administrator','editor'].includes(user.role) ? 'published' : 'draft';
     const r = await env.DB.prepare(
       `INSERT INTO articles(slug,title,excerpt,body,status,author_id,created_at,updated_at)
        VALUES(?,?,?,?,?,?,?,?)`)
@@ -7368,6 +7657,7 @@ async function handle(req, env) {
     if (!csrfOk(req, user)) return err(403, 'token CSRF tidak valid');
     const row = await env.DB.prepare('SELECT * FROM articles WHERE slug=?').bind(slugMatch[1]).first();
     if (!row) return err(404, 'artikel tidak ditemukan');
+    if (user.role === 'client') return err(403, 'role tidak boleh mengedit artikel');
     if (user.role === 'author' && row.author_id !== user.id) return err(403, 'bukan artikel Anda');
     if (method === 'DELETE') {
       await env.DB.prepare('DELETE FROM articles WHERE id=?').bind(row.id).run();
@@ -7377,7 +7667,8 @@ async function handle(req, env) {
     const body = await req.json().catch(() => null);
     const errs = validateArticle(body);
     if (errs.length) return err(400, errs.join('; '));
-    const status = body.status === 'published' && user.role !== 'author' ? 'published'
+    const status = body.status === 'published'
+      && ['administrator','editor'].includes(user.role) ? 'published'
       : (body.status === 'draft' ? 'draft' : row.status);
     await env.DB.prepare('UPDATE articles SET title=?,excerpt=?,body=?,status=?,updated_at=? WHERE id=?')
       .bind(String(body.title).trim(), String(body.excerpt || '').slice(0, 500),
@@ -7409,7 +7700,8 @@ async function handle(req, env) {
   // ---- Halaman (pages): pola sama artikel, slug sistem ditolak ----
   if (path === '/api/pages' && method === 'GET') {
     const user = await currentUser(req, env);
-    const rows = user
+    const staff = user && ['administrator','editor'].includes(user.role);
+    const rows = staff
       ? await env.DB.prepare('SELECT id,slug,title,status,author_id,created_at,updated_at FROM pages ORDER BY updated_at DESC LIMIT 100').all()
       : await env.DB.prepare("SELECT id,slug,title,status,author_id,created_at,updated_at FROM pages WHERE status='published' ORDER BY updated_at DESC LIMIT 100").all();
     return json({ ok: true, pages: rows.results || [] });
@@ -7418,7 +7710,8 @@ async function handle(req, env) {
   if (pageMatch && method === 'GET') {
     const user = await currentUser(req, env);
     const row = await env.DB.prepare('SELECT * FROM pages WHERE slug=?').bind(pageMatch[1]).first();
-    if (!row || (row.status !== 'published' && !user)) return err(404, 'halaman tidak ditemukan');
+    const staffPage = user && ['administrator','editor'].includes(user.role);
+    if (!row || (row.status !== 'published' && !staffPage)) return err(404, 'halaman tidak ditemukan');
     return json({ ok: true, page: row });
   }
   if (path === '/api/pages' && method === 'POST') {
@@ -7534,6 +7827,8 @@ async function handle(req, env) {
     await ensurePublicCols(env);
     const user = await currentUser(req, env);
     if (!user) return err(401, 'belum login');
+    if (!['administrator','editor'].includes(user.role))
+      return err(403, 'moderasi komentar hanya editor/administrator');
     const rows = await env.DB.prepare(
       'SELECT id,article_id,article_slug,article_title,depth,name,email,body,status,created_at FROM comments ORDER BY created_at DESC, id DESC LIMIT 500').all();
     return json({ ok: true, comments: rows.results || [] });
@@ -7612,6 +7907,8 @@ async function handle(req, env) {
   if (path === '/api/messages' && method === 'GET') {
     const user = await currentUser(req, env);
     if (!user) return err(401, 'belum login');
+    if (!['administrator','editor'].includes(user.role))
+      return err(403, 'pesan masuk hanya editor/administrator');
     const rows = await env.DB.prepare(
       'SELECT id,name,email,phone,subject,body,status,created_at FROM messages ORDER BY created_at DESC, id DESC LIMIT 500').all();
     return json({ ok: true, messages: rows.results || [] });
@@ -7621,6 +7918,8 @@ async function handle(req, env) {
     const user = await currentUser(req, env);
     if (!user) return err(401, 'belum login');
     if (!csrfOk(req, user)) return err(403, 'token CSRF tidak valid');
+    if (!['administrator','editor'].includes(user.role))
+      return err(403, 'pesan masuk hanya editor/administrator');
     const row = await env.DB.prepare('SELECT * FROM messages WHERE id=?').bind(Number(messageMatch[1])).first();
     if (!row) return err(404, 'pesan tidak ditemukan');
     if (method === 'DELETE') {
@@ -7642,8 +7941,9 @@ async function handle(req, env) {
     const user = await currentUser(req, env);
     const rows = await env.DB.prepare('SELECT key,value FROM settings ORDER BY key ASC').all();
     const out = {};
+    const staffSettings = user && ['administrator','editor'].includes(user.role);
     for (const r of rows.results || [])
-      if (user || PUBLIC_SETTING_KEYS.has(r.key)) out[r.key] = r.value;
+      if (staffSettings || PUBLIC_SETTING_KEYS.has(r.key)) out[r.key] = r.value;
     return json({ ok: true, settings: out });
   }
   if (path === '/api/settings' && method === 'PUT') {
@@ -7748,15 +8048,17 @@ async function handle(req, env) {
     const cfg = COLLECTIONS[colMatch[1]], id = colMatch[2] ? Number(colMatch[2]) : null;
     if (method === 'GET' && !id) {
       const user = await currentUser(req, env);
-      const rows = user
+      const staff = user && ['administrator','editor'].includes(user.role);
+      const rows = staff
         ? await env.DB.prepare(`SELECT * FROM ${cfg.table} ORDER BY ${cfg.order} LIMIT 200`).all()
         : await env.DB.prepare(`SELECT * FROM ${cfg.table} WHERE status='published' ORDER BY ${cfg.order} LIMIT 200`).all();
       return json({ ok: true, [colMatch[1]]: rows.results || [] });
     }
     if (method === 'GET' && id) {
       const user = await currentUser(req, env);
+      const staff = user && ['administrator','editor'].includes(user.role);
       const row = await env.DB.prepare(`SELECT * FROM ${cfg.table} WHERE id=?`).bind(id).first();
-      if (!row || (row.status !== 'published' && !user)) return err(404, 'data tidak ditemukan');
+      if (!row || (row.status !== 'published' && !staff)) return err(404, 'data tidak ditemukan');
       return json({ ok: true, item: row });
     }
     if (['POST','PUT','DELETE'].includes(method)) {
@@ -8061,7 +8363,7 @@ async function handle(req, env) {
      Tim Redaksi = team_members ber-role redaksi, publik published. */
   const _editor=async()=>{const u=await currentUser(req,env);
     if(!u)return{err:err(401,'belum login')};
-    if(u.role==='author')return{err:err(403,'khusus editor/administrator')};
+    if(!['administrator','editor'].includes(u.role))return{err:err(403,'khusus editor/administrator')};
     if(method!=='GET'&&!csrfOk(req,u))return{err:err(403,'token CSRF tidak valid')};
     return{user:u}};
   if(path==='/api/news/sources'&&method==='GET'){
@@ -8148,13 +8450,14 @@ async function handle(req, env) {
     const user=await currentUser(req,env);
     if(!user)return err(401,'belum login');
     if(!csrfOk(req,user))return err(403,'token CSRF tidak valid');
+    if(user.role==='client')return err(403,'role tidak boleh menulis opini');
     const body=await req.json().catch(()=>null);
     const errs=validateArticle(body);if(errs.length)return err(400,errs.join('; '));
     let slug=slugify(body.slug||body.title);
     if(await env.DB.prepare('SELECT id FROM articles WHERE slug=?').bind(slug).first())
       slug=slug+'-'+Date.now().toString(36);
     const now=Math.floor(Date.now()/1000);
-    const status=body.status==='published'&&user.role!=='author'?'published':'draft';
+    const status=body.status==='published'&&['administrator','editor'].includes(user.role)?'published':'draft';
     const r=await env.DB.prepare(
       'INSERT INTO articles(slug,title,excerpt,body,status,author_id,created_at,updated_at,kind) VALUES(?,?,?,?,?,?,?,?,?)')
       .bind(slug,String(body.title).trim(),String(body.excerpt||'').slice(0,500),
@@ -8254,6 +8557,32 @@ async function handle(req, env) {
           await env.DB.prepare("UPDATE enrollments SET status='active',payment_id=? WHERE id=?")
             .bind(pay.id,raced.id).run();enrolled=true}}}
     return enrolled}
+  /* fix232 stok terjaga: produk katalog relasional dengan
+     stock_qty angka direservasi atomik saat order dibuat
+     (UPDATE ... WHERE stock_qty>=qty, tidak bisa minus walau
+     checkout bersamaan), dikembalikan tepat sekali saat order
+     gagal/kedaluwarsa. stock_qty NULL = stok tidak dilacak
+     (layanan/pre-order) dan produk dari site_state JSON tidak
+     punya stok atomik; keduanya jujur tidak dijaga di sini. */
+  async function reserveStock(items){
+    const reserved=[];
+    for(const it of items){
+      if(it.type!=='product'||!it.stock_tracked)continue;
+      const r=await env.DB.prepare(
+        'UPDATE catalog_items SET stock_qty=stock_qty-? WHERE id=? AND stock_qty>=?')
+        .bind(it.qty,it.id,it.qty).run();
+      if(!r.meta||!r.meta.changes){
+        await releaseStock(reserved);
+        return{ok:false,name:it.name}}
+      reserved.push(it)}
+    return{ok:true,reserved}}
+  async function releaseStock(items){
+    for(const it of items||[]){
+      if(!it||it.type!=='product'||!it.stock_tracked)continue;
+      await env.DB.prepare(
+        'UPDATE catalog_items SET stock_qty=stock_qty+? WHERE id=? AND stock_qty IS NOT NULL')
+        .bind(it.qty,it.id).run().catch(()=>{})}}
+  function payItems(pay){try{return JSON.parse(pay.items_json||'[]')}catch{return[]}}
   async function transitionPayment(pay,status,source){
     /* paid tidak pernah turun; failed/expired idempoten dan tidak
        saling menggeser. Satu-satunya jalan naik dari failed/expired
@@ -8273,6 +8602,13 @@ async function handle(req, env) {
       if(fresh&&fresh.status==='paid')
         return{status:'paid',idempotent:true,enrolled:await enrollPaid(fresh,now)};
       return{status:(fresh&&fresh.status)||pay.status,idempotent:true,enrolled:false}}
+    if(status==='failed'||status==='expired')
+      await releaseStock(payItems(pay));
+    if(status==='paid'&&(pay.status==='failed'||pay.status==='expired'))
+      /* Uang benar-benar masuk sesudah kedaluwarsa: coba potong
+         stok lagi; bila stok sudah habis order tetap lunas dan
+         pemilik yang menindaklanjuti, bukan pembeli dirugikan. */
+      await reserveStock(payItems(pay)).catch(()=>null);
     const enrolled=status==='paid'?await enrollPaid(pay,now):false;
     await audit(env,pay.user_id,'payment.'+source,pay.external_id+' '+status);
     return{status,idempotent:false,enrolled}}
@@ -8372,19 +8708,24 @@ async function handle(req, env) {
         courseId=c.id;amount+=Number(c.price)*qty;
         items.push({type:'course',id:c.id,slug:c.slug,name:c.title,price:Number(c.price),qty});
       }else{
-        let prod=await env.DB.prepare('SELECT id,slug,name,price,promo,status FROM catalog_items WHERE id=? OR slug=?')
+        let prod=await env.DB.prepare('SELECT id,slug,name,price,promo,status,stock_qty,stock_status FROM catalog_items WHERE id=? OR slug=?')
           .bind(Number(it.id)||0,String(it.slug||'')).first();
         if(!prod||prod.status!=='published'){
           const st=await readSiteStateRow(env);const arr=(st?.data?.products)||[];
-          const sp=arr.find(x=>String(x.id)===String(it.id)||String(x.slug||'')===String(it.slug||''));
+          const sp=arr.find(x=>(String(x.id)===String(it.id)||String(x.slug||'')===String(it.slug||''))
+            &&x.status!=='Sembunyi');
           if(sp)prod={id:sp.id,slug:sp.slug||'',name:sp.name||sp.t||'Produk',price:Number(sp.price||0),promo:Number(sp.promo||0),status:'published'};
         }
         if(!prod)return{error:err(404,'produk tidak ditemukan')};
         const price=Number(prod.promo)>0&&Number(prod.promo)<Number(prod.price)?Number(prod.promo):Number(prod.price);
         if(price<=0)return{error:err(400,'harga produk belum diatur')};
-        amount+=price*qty;items.push({type:'product',id:prod.id,slug:prod.slug||'',name:prod.name,price,qty});
+        amount+=price*qty;
+        items.push({type:'product',id:prod.id,slug:prod.slug||'',name:prod.name,price,qty,
+          stock_tracked:prod.stock_qty!=null&&Number.isInteger(Number(prod.id))});
       }}
     if(amount<1000||amount>100000000)return{error:err(400,'total checkout Rp1.000-Rp100.000.000')};
+    const stock=await reserveStock(items);
+    if(!stock.ok)return{error:err(409,'stok '+stock.name+' tidak cukup untuk jumlah yang diminta')};
     const now=Math.floor(Date.now()/1000);
     const externalId='cms-'+now.toString(36)+'-'+randToken().slice(0,12).toLowerCase();
     const purpose=courseId?'course':'catalog';
@@ -8426,6 +8767,7 @@ async function handle(req, env) {
       }
     }catch(e){
       await env.DB.prepare("UPDATE payments SET status='failed',updated_at=? WHERE id=?").bind(now,payId).run();
+      await releaseStock(items);
       /* Pesan provider tidak boleh memantulkan kredensial pemilik. */
       let msg=String((e&&e.message)||'gateway tidak merespons').slice(0,300);
       for(const s of [cfg.midtrans_server_key,cfg.midtrans_signature_key,
@@ -8444,6 +8786,10 @@ async function handle(req, env) {
         qris_image_url:provider==='qris'?cfg.qris_image_url:undefined,expires_at:now+86400}}}}
   if(path==='/api/checkout'&&method==='POST'){
     const g=await _login();if(g.err)return g.err;
+    /* fix232 checkout dibatasi 20 order/10 menit per IP+pengguna
+       agar order pending spam tidak menghabiskan stok/antrean. */
+    if(!(await publicRateOk(req,env,'checkout','user:'+g.user.id,20)))
+      return err(429,'terlalu banyak checkout, coba lagi beberapa menit lagi');
     const body=await req.json().catch(()=>null);const errs=validateCheckout(body);
     if(errs.length)return err(400,errs.join('; '));
     const out=await createCheckout(g,body);return out.error||json(out.body,out.status)}
@@ -8476,6 +8822,77 @@ async function handle(req, env) {
       amount:Number(pay.amount),currency:pay.currency||'IDR',status:pay.status,provider:pay.provider,
       items,customer_name:pay.customer_name||'',customer_email:pay.customer_email||'',
       created_at:pay.created_at,paid_at:pay.paid_at||null,expires_at:pay.expires_at||null}})}
+  /* fix232 laporan penjualan + ekspor CSV (admin, murni baca):
+     omzet lunas, order per status, rata-rata order, produk
+     terlaris, tren harian. CSV disanitasi dari formula injection
+     spreadsheet (sel diawali = + - @ diberi apostrof). */
+  const csvCell=v=>{let t=String(v??'');
+    if(/^[=+\-@\t\r]/.test(t))t="'"+t;
+    return '"'+t.replace(/"/g,'""')+'"';};
+  const reportRange=()=>{const r=Number(url.searchParams.get('range')||30);
+    return [7,30,90,365].includes(r)?r:30};
+  if(path==='/api/payments/report'&&method==='GET'){
+    const g=await _admin();if(g.err)return g.err;
+    const days=reportRange(),since=Math.floor(Date.now()/1000)-days*86400;
+    const rows=(await env.DB.prepare(
+      'SELECT amount,status,provider,items_json,created_at,paid_at FROM payments WHERE created_at>=? ORDER BY created_at DESC LIMIT 5000')
+      .bind(since).all()).results||[];
+    const byStatus={pending:0,paid:0,failed:0,expired:0};
+    let omzet=0,paidCount=0;const prodMap=new Map(),daily=new Map();
+    for(const r of rows){
+      if(byStatus[r.status]!=null)byStatus[r.status]++;
+      if(r.status==='paid'){omzet+=Number(r.amount)||0;paidCount++;
+        const day=new Date((r.paid_at||r.created_at)*1000).toISOString().slice(0,10);
+        daily.set(day,(daily.get(day)||0)+(Number(r.amount)||0));
+        for(const it of payItems(r)){
+          const k=String(it.name||it.slug||it.id||'item');
+          const cur=prodMap.get(k)||{name:k,qty:0,amount:0};
+          cur.qty+=Number(it.qty)||1;
+          cur.amount+=(Number(it.price)||0)*(Number(it.qty)||1);
+          prodMap.set(k,cur)}}}
+    return json({ok:true,range_days:days,orders:rows.length,by_status:byStatus,
+      omzet_lunas:omzet,order_lunas:paidCount,
+      rata_rata_order:paidCount?Math.round(omzet/paidCount):0,
+      produk_terlaris:[...prodMap.values()].sort((a,b)=>b.qty-a.qty).slice(0,10),
+      tren_harian:[...daily.entries()].sort().map(([tanggal,omzet])=>({tanggal,omzet}))})}
+  if(path==='/api/payments/export.csv'&&method==='GET'){
+    const g=await _admin();if(g.err)return g.err;
+    const days=reportRange(),since=Math.floor(Date.now()/1000)-days*86400;
+    const rows=(await env.DB.prepare(
+      'SELECT external_id,amount,status,provider,mode,purpose,customer_name,customer_email,customer_phone,items_json,created_at,paid_at FROM payments WHERE created_at>=? ORDER BY created_at DESC LIMIT 5000')
+      .bind(since).all()).results||[];
+    const head=['Order','Tanggal','Status','Nominal','Provider','Mode','Tujuan','Pembeli','Email','Telepon','Item','Lunas Pada'];
+    const lines=[head.map(csvCell).join(',')];
+    for(const r of rows)lines.push([
+      r.external_id,new Date(r.created_at*1000).toISOString(),r.status,
+      Number(r.amount)||0,r.provider,r.mode,r.purpose,r.customer_name,
+      r.customer_email,r.customer_phone,
+      payItems(r).map(it=>(it.name||it.slug||it.id)+' x'+(it.qty||1)).join('; '),
+      r.paid_at?new Date(r.paid_at*1000).toISOString():''].map(csvCell).join(','));
+    await audit(env,g.user.id,'payment.export_csv',days+' hari '+rows.length+' order');
+    return new Response('\ufeff'+lines.join('\r\n'),{headers:{
+      'content-type':'text/csv; charset=utf-8',
+      'content-disposition':'attachment; filename="laporan-penjualan-'+days+'-hari.csv"',
+      'cache-control':'no-store','x-content-type-options':'nosniff',
+      'referrer-policy':'same-origin','x-frame-options':'DENY',
+      'content-security-policy':"default-src 'none'; frame-ancestors 'none'"}})}
+  /* fix232 ringkasan notifikasi pemilik: satu panggilan untuk
+     order pending, pesan baru, komentar menunggu, antrean berita. */
+  if(path==='/api/notifications/summary'&&method==='GET'){
+    const g=await _login();if(g.err)return g.err;
+    if(!['administrator','editor'].includes(g.user.role))
+      return err(403,'khusus administrator/editor');
+    const count=async(sql)=>{try{
+      const r=await env.DB.prepare(sql).first();return Number(r&&r.n)||0}
+      catch{return 0}};
+    const [orderPending,pesanBaru,komentarPending,beritaPending]=await Promise.all([
+      count("SELECT COUNT(*) AS n FROM payments WHERE status='pending'"),
+      count("SELECT COUNT(*) AS n FROM messages WHERE status='new'"),
+      count("SELECT COUNT(*) AS n FROM comments WHERE status='pending'"),
+      count("SELECT COUNT(*) AS n FROM news_queue WHERE status='pending'")]);
+    return json({ok:true,order_pending:orderPending,pesan_baru:pesanBaru,
+      komentar_pending:komentarPending,berita_pending:beritaPending,
+      total:orderPending+pesanBaru+komentarPending+beritaPending})}
   if(path==='/api/payments'&&method==='GET'){
     const g=await _login();if(g.err)return g.err;
     const cols='id,user_id,course_id,purpose,ref_id,amount,currency,provider,mode,external_id,status,created_at,paid_at,provider_ref,checkout_url,items_json,customer_name,customer_email,customer_phone,expires_at';
@@ -8679,7 +9096,19 @@ async function handle(req, env) {
       if(!target)return err(404,'pengguna tidak ditemukan')}
     const ex=await env.DB.prepare('SELECT id,status FROM enrollments WHERE user_id=? AND course_id=?')
       .bind(target.id,course.id).first();
-    if(ex){if(ex.status!=='active')await env.DB.prepare("UPDATE enrollments SET status='active' WHERE id=?").bind(ex.id).run();
+    if(ex&&ex.status==='active')
+      return json({ok:true,enrollment:{id:ex.id,user_id:target.id,course_id:course.id,status:'active'},idempotent:true});
+    /* fix232 enrollment nonaktif tidak diaktifkan gratis:
+       wajib pembayaran lunas atau enrollment manual admin,
+       sama seperti enrollment baru di bawah. */
+    if(ex){
+      const manualAdmin0=g.user.role==='administrator'&&target.id!==g.user.id;
+      if(Number(course.price)>0&&!manualAdmin0){
+        const pay0=await env.DB.prepare(
+          "SELECT id FROM payments WHERE user_id=? AND course_id=? AND status='paid' ORDER BY id DESC")
+          .bind(target.id,course.id).first();
+        if(!pay0)return json({ok:false,error:'pembayaran kursus belum lunas',payment_required:true,amount:Number(course.price)},402)}
+      await env.DB.prepare("UPDATE enrollments SET status='active' WHERE id=?").bind(ex.id).run();
       return json({ok:true,enrollment:{id:ex.id,user_id:target.id,course_id:course.id,status:'active'},idempotent:true})}
     let paymentId=null;const manualAdmin=g.user.role==='administrator'&&target.id!==g.user.id;
     if(Number(course.price)>0&&!manualAdmin){
@@ -9394,6 +9823,7 @@ async function handle(req, env) {
   if (path === '/api/media' && method === 'GET') {
     const user = await currentUser(req, env);
     if (!user) return err(401, 'belum login');
+    if (user.role === 'client') return err(403, 'media hanya staf penulis');
     const rows = await env.DB.prepare(
       'SELECT id,key,content_type,size,uploader_id,alt,caption,created_at,storage FROM media ORDER BY created_at DESC LIMIT 500').all();
     const usage = await env.DB.prepare(
@@ -9439,10 +9869,39 @@ async function handle(req, env) {
     const user = await currentUser(req, env);
     if (!user) return err(401, 'belum login');
     if (!csrfOk(req, user)) return err(403, 'token CSRF tidak valid');
+    if (user.role === 'client') return err(403, 'role tidak boleh upload media');
+    if (!(await publicRateOk(req, env, 'media', 'user:' + user.id, 30)))
+      return err(429, 'terlalu banyak upload, coba lagi beberapa menit');
     const name = slugify(url.searchParams.get('name') || 'media');
     const type = req.headers.get('content-type') || '';
     if (!/^image\/(png|jpeg|webp|gif|avif)$/.test(type)) return err(400, 'tipe media tidak diizinkan');
-    const buf = await req.arrayBuffer();
+    /* fix232 cap ukuran ditegakkan SEBELUM body dibaca penuh
+       (Content-Length + streaming), anti DoS memori. */
+    const mediaCap = env.MEDIA ? 10 * 1024 * 1024 : D1_MEDIA_MAX_BYTES;
+    const declaredLen = Number(req.headers.get('content-length') || 0);
+    if (declaredLen > mediaCap) return err(413, env.MEDIA
+      ? 'media terlalu besar (maks 10 MiB)'
+      : 'media terlalu besar untuk D1 tanpa R2 (maks 512 KiB terkompresi); kompres dulu atau aktifkan R2 sendiri');
+    let buf;
+    if (req.body && req.body.getReader) {
+      const reader = req.body.getReader();
+      const chunks = []; let total = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > mediaCap) {
+          await reader.cancel().catch(() => {});
+          return err(413, env.MEDIA ? 'media terlalu besar (maks 10 MiB)'
+            : 'media terlalu besar untuk D1 tanpa R2 (maks 512 KiB terkompresi); kompres dulu atau aktifkan R2 sendiri');
+        }
+        chunks.push(value);
+      }
+      const joined = new Uint8Array(total);
+      let off = 0;
+      for (const c of chunks) { joined.set(c, off); off += c.byteLength; }
+      buf = joined.buffer;
+    } else buf = await req.arrayBuffer();
     const b = new Uint8Array(buf);
     const magicOk =
       (type === 'image/png' && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) ||
@@ -9520,6 +9979,29 @@ export default {
     const now = Math.floor(Date.now() / 1000);
     await env.DB.prepare('DELETE FROM sessions WHERE expires_at<?').bind(now).run();
     await env.DB.prepare('DELETE FROM login_attempts WHERE created_at<?').bind(now - 86400).run();
+    /* fix232 order pending melewati expires_at menjadi expired
+       dan stok reservasinya dikembalikan (atomik per order:
+       hanya yang berhasil mengubah status yang melepas stok). */
+    try {
+      const stale = (await env.DB.prepare(
+        "SELECT id,items_json FROM payments WHERE status='pending' AND expires_at IS NOT NULL AND expires_at<? LIMIT 200")
+        .bind(now).all()).results || [];
+      for (const pay of stale) {
+        const r = await env.DB.prepare(
+          "UPDATE payments SET status='expired',updated_at=? WHERE id=? AND status='pending'")
+          .bind(now, pay.id).run();
+        if (r.meta && r.meta.changes) {
+          let items = [];
+          try { items = JSON.parse(pay.items_json || '[]'); } catch { items = []; }
+          for (const it of items) {
+            if (!it || it.type !== 'product' || !it.stock_tracked) continue;
+            await env.DB.prepare(
+              'UPDATE catalog_items SET stock_qty=stock_qty+? WHERE id=? AND stock_qty IS NOT NULL')
+              .bind(it.qty, it.id).run().catch(() => {});
+          }
+        }
+      }
+    } catch { /* cron tidak boleh gagal total */ }
     // Backup terjadwal R2: harian/mingguan + retensi berputar
     // sesudah verifikasi (fix136, backend belum live).
     try { await runScheduledBackup(env); } catch { /* cron tidak boleh gagal total */ }
