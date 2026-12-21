@@ -612,7 +612,10 @@ export function validateUpdateManifest(m) {
 }
 export const BACKUP_TABLES = ['users','articles','pages','comments','messages',
   'media','catalog_items','faqs','testimonials','gallery_items','events',
-  'team_members','portfolio_items','menus','settings','audit_log','recovery_codes','visual_layouts','visual_revisions','payment_settings','payments','courses','course_modules','lessons','enrollments','lesson_progress','certificates'];
+  'team_members','portfolio_items','menus','settings','audit_log','recovery_codes','visual_layouts','visual_revisions','payment_settings','payments','courses','course_modules','lessons','enrollments','lesson_progress','certificates',
+  /* fix233 state dashboard + aktivasi lisensi ikut backup agar
+     restore tidak kehilangan tampilan/isi state dan status Pro. */
+  'site_state','license_activations'];
 export function validatePassword(pw, ctx = {}) {
   pw = String(pw || '');
   if (pw.length < 12 || pw.length > 200) return 'kata sandi 12-200 karakter';
@@ -902,13 +905,18 @@ async function restoreBackup(env, row, userId) {
   /* fix232 validasi SEBELUM menghapus apa pun: kolom wajib
      dikenal skema tabelnya, nilai wajib skalar. Backup rusak/
      asing ditolak utuh, database tidak setengah kosong. */
+  /* fix233 hanya tabel yang benar-benar ada di berkas backup
+     yang divalidasi/dipulihkan: backup lama (sebelum site_state
+     + license_activations ikut) tidak boleh mengosongkan tabel
+     yang tidak dibawanya. */
+  const presentTables = BACKUP_TABLES.filter(t => Array.isArray(data.tables[t]));
   const tableCols = {};
-  for (const t of BACKUP_TABLES) {
+  for (const t of presentTables) {
     const info = await env.DB.prepare(`PRAGMA table_info(${t})`).all();
     tableCols[t] = new Set((info.results || []).map(x => x.name));
   }
-  for (const t of BACKUP_TABLES) {
-    const rows = Array.isArray(data.tables[t]) ? data.tables[t] : [];
+  for (const t of presentTables) {
+    const rows = data.tables[t];
     for (const r of rows) {
       if (!r || typeof r !== 'object' || Array.isArray(r))
         throw new Error('isi backup tidak valid; restore ditolak');
@@ -927,8 +935,8 @@ async function restoreBackup(env, row, userId) {
     'SELECT id,username,email,role FROM users WHERE id=?').bind(userId).first()
     .catch(() => null) : null;
   let restored = 0;
-  for (const t of BACKUP_TABLES) {
-    const rows = Array.isArray(data.tables[t]) ? data.tables[t] : [];
+  for (const t of presentTables) {
+    const rows = data.tables[t];
     await env.DB.prepare(`DELETE FROM ${t}`).run();
     for (const r of rows) {
       const cols = Object.keys(r);
@@ -2247,7 +2255,7 @@ export function updateDeployConfigured(env = {}) {
     && /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(String(env.CF_SCRIPT_NAME || '').trim());
 }
 function updateCurrentVersion(env = {}) {
-  return String(env.MASAAN_VERSION || env['AK' + 'SARA_VERSION'] || '0.3.0');
+  return String(env.MASAAN_VERSION || env['AK' + 'SARA_VERSION'] || '0.3.1');
 }
 async function updateInstalledVersion(env) {
   try {
