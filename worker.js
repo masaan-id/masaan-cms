@@ -6569,16 +6569,28 @@ export async function ensureSchema(env, opts = {}) {
   let ready = schemaReadyByDb.get(env.DB);
   if (!ready) {
     ready = (async () => {
+      /* fix234: satu query sqlite_master (nama + definisi tabel)
+         menentukan tabel DAN kolom yang hilang. Sebelumnya 20 ALTER
+         berurutan jalan di tiap isolate dingin = detik-detik delay
+         di semua request termasuk klik Masuk Dashboard. */
       const rows = await env.DB.prepare(
-        "SELECT name FROM sqlite_master WHERE type='table'").all();
-      const have = new Set((rows.results || []).map(r => r.name));
-      const missing = SCHEMA_TABLES.filter(t => !have.has(t));
+        "SELECT name, sql FROM sqlite_master WHERE type='table'").all();
+      const defs = new Map((rows.results || []).map(r => [r.name, r.sql || '']));
+      const missing = SCHEMA_TABLES.filter(t => !defs.has(t));
       if (missing.length) {
         const statements = SCHEMA_STATEMENTS.map(sql => env.DB.prepare(sql));
         if (env.DB.batch) await env.DB.batch(statements);
         else for (const st of statements) await st.run();
       }
-      for (const sql of SCHEMA_COLUMNS) {
+      const colMissing = SCHEMA_COLUMNS.filter(sql => {
+        if (missing.length) return true; /* instalasi baru: semua */
+        const m = sql.match(/^ALTER TABLE (\w+) ADD COLUMN (\w+)/);
+        if (!m) return true;
+        const def = defs.get(m[1]);
+        if (!def) return true; /* definisi tak terbaca: jalur lama */
+        return !new RegExp('\\b' + m[2] + '\\b').test(def);
+      });
+      for (const sql of colMissing) {
         try { await env.DB.prepare(sql).run(); }
         catch (e) {
           // Hanya "sudah ada" yang boleh diabaikan; kegagalan migrasi
@@ -6752,9 +6764,17 @@ export function normalizeLoginPath(v) {
 }
 export async function serverLoginPath(env) {
   try {
-    const state = await readSiteState(env);
-    return normalizeLoginPath(state && state.settings
-      && state.settings.loginPath);
+    /* fix234: ambil loginPath saja via json_extract, jangan unduh
+       dan parse seluruh data_json state di tiap buka pintu login. */
+    const row = await env.DB.prepare(
+      "SELECT json_extract(data_json,'$.settings.loginPath') AS lp FROM site_state WHERE id=1").first();
+    if (row && row.lp !== undefined) return normalizeLoginPath(row.lp);
+    if (row && row.data_json) {
+      const state = JSON.parse(row.data_json);
+      return normalizeLoginPath(state && state.settings
+        && state.settings.loginPath);
+    }
+    return 'admin';
   } catch { return 'admin'; }
 }
 async function readSiteState(env) {
@@ -7004,7 +7024,12 @@ async function handle(req, env) {
   const workerFirst = path.startsWith('/api/') || path.startsWith('/media/')
     || path === '/sitemap.xml' || path === '/feed.xml' || path === '/robots.txt'
     || path === '/.well-known/security.txt';
-  if (env.DB) await ensureSchema(env);
+  /* fix234: berkas aset statis tidak menyentuh D1,
+     jangan bayar biaya skema di request itu. */
+  const isStaticAsset = !workerFirst && (method === 'GET' || method === 'HEAD')
+    && /\.(?:css|js|mjs|png|jpe?g|webp|svg|ico|woff2?|webmanifest|zip)$/i.test(path);
+  if (env.DB && !isStaticAsset)
+    await ensureSchema(env);
   if (!workerFirst && env.ASSETS && env.ASSETS.fetch) {
     /* fix193: /admin hanya pintu bila server memang bawaan admin,
        atau iframe dari alamat custom server. /login hanya pintu
@@ -7408,23 +7433,33 @@ async function handle(req, env) {
     if (!body) return err(400, 'JSON tidak valid');
     const ident = String(body.username || body.email || '').trim().toLowerCase();
     const now = Math.floor(Date.now() / 1000);
-    const fails = await env.DB.prepare(
-      'SELECT COUNT(*) AS n FROM login_attempts WHERE ident=? AND ok=0 AND created_at>?')
-      .bind(ident, now - LOCK_SECONDS).first();
-    if (fails && fails.n >= MAX_FAIL) return err(429, 'terlalu banyak gagal login, coba lagi nanti');
     /* fix232 password spraying lintas akun dari satu IP juga
-       dibatasi (20 gagal/15 menit per IP), bukan hanya per akun. */
+       dibatasi (20 gagal/15 menit per IP), bukan hanya per akun.
+       fix234: tiga bacaan login jalan paralel, bukan berurutan. */
     const loginIp = req.headers.get('cf-connecting-ip')
       || String(req.headers.get('x-forwarded-for') || '').split(',')[0].trim()
       || 'tanpa-ip';
     const ipIdent = 'login-ip:' + (await sha256hex(loginIp)).slice(0, 40);
-    const ipFails = await env.DB.prepare(
-      'SELECT COUNT(*) AS n FROM login_attempts WHERE ident=? AND ok=0 AND created_at>?')
-      .bind(ipIdent, now - LOCK_SECONDS).first();
-    if (ipFails && ipFails.n >= 20)
+    const [fails, ipFails, user] = await Promise.all([
+      env.DB.prepare(
+        'SELECT COUNT(*) AS n FROM login_attempts WHERE ident=? AND ok=0 AND created_at>?')
+        .bind(ident, now - LOCK_SECONDS).first(),
+      env.DB.prepare(
+        'SELECT COUNT(*) AS n FROM login_attempts WHERE ident=? AND ok=0 AND created_at>?')
+        .bind(ipIdent, now - LOCK_SECONDS).first(),
+      env.DB.prepare(
+        'SELECT * FROM users WHERE (username=? OR email=?) AND active=1')
+        .bind(ident, ident).first(),
+    ]);
+    if ((fails && fails.n >= MAX_FAIL) || (ipFails && ipFails.n >= 20))
       return err(429, 'terlalu banyak gagal login, coba lagi nanti');
-    const user = await env.DB.prepare(
-      'SELECT * FROM users WHERE (username=? OR email=?) AND active=1').bind(ident, ident).first();
+    /* fix234: state dashboard dibaca paralel selama PBKDF2 jalan,
+       ikut respons login agar klien tidak fetch /api/state lagi. */
+    const stateRowP = (user && (user.role === 'administrator' || user.role === 'editor'))
+      ? env.DB.prepare(
+          'SELECT schema_version,revision,data_json,updated_at FROM site_state WHERE id=1')
+          .first().catch(() => null)
+      : Promise.resolve(null);
     let ok = false;
     if (user) {
       const { hash } = await hashPassword(String(body.password || ''), user.pass_salt);
@@ -7445,15 +7480,46 @@ async function handle(req, env) {
       if (!twoOk) twoOk = await consumeRecovery(env, user.id, code);
       ok = twoOk;
     }
-    await env.DB.prepare('INSERT INTO login_attempts(ident,ok,created_at) VALUES(?,?,?)')
-      .bind(ident, ok ? 1 : 0, now).run();
-    if (!ok) await env.DB.prepare(
-      'INSERT INTO login_attempts(ident,ok,created_at) VALUES(?,0,?)')
-      .bind(ipIdent, now).run();
-    if (!ok) return err(401, 'username/email atau kata sandi salah');
-    await audit(env, user.id, 'login', ident);
-    return json({ ok: true, user: { id: user.id, username: user.username, email: user.email, role: user.role } },
-      200, { 'set-cookie': await startSession(env, user) });
+    if (!ok) {
+      /* fix234: dua catatan gagal satu batch. */
+      const writes = [
+        env.DB.prepare('INSERT INTO login_attempts(ident,ok,created_at) VALUES(?,?,?)')
+          .bind(ident, 0, now),
+        env.DB.prepare('INSERT INTO login_attempts(ident,ok,created_at) VALUES(?,0,?)')
+          .bind(ipIdent, now),
+      ];
+      if (env.DB.batch) await env.DB.batch(writes);
+      else for (const w of writes) await w.run();
+      return err(401, 'username/email atau kata sandi salah');
+    }
+    /* fix234: percobaan + audit + sesi satu batch, state ikut. */
+    const token = randToken(), csrf = randToken();
+    const writes = [
+      env.DB.prepare('INSERT INTO login_attempts(ident,ok,created_at) VALUES(?,?,?)')
+        .bind(ident, 1, now),
+      env.DB.prepare('INSERT INTO audit_log(user_id,action,detail,created_at) VALUES(?,?,?,?)')
+        .bind(user.id, 'login', ident.slice(0, 500), now),
+      env.DB.prepare('INSERT INTO sessions(token_hash,user_id,csrf,expires_at,created_at) VALUES(?,?,?,?,?)')
+        .bind(await sha256hex(token), user.id, csrf, now + SESSION_TTL, now),
+    ];
+    if (env.DB.batch) await env.DB.batch(writes);
+    else for (const w of writes) await w.run();
+    const base = `Path=/; Secure; SameSite=Lax; Max-Age=${SESSION_TTL}`;
+    const row = await stateRowP;
+    let state = null;
+    if (row && row.data_json) {
+      try { state = { schemaVersion: row.schema_version, revision: row.revision,
+        data: JSON.parse(row.data_json), updated_at: row.updated_at }; }
+      catch { state = null; }
+    }
+    return json({ ok: true, state,
+      user: { id: user.id, username: user.username, email: user.email, role: user.role } },
+      200, { 'set-cookie': [
+        `masaan_session=${token}; HttpOnly; ${base}`,
+        `masaan_csrf=${csrf}; ${base}`,
+        `${LEGACY_COOKIE_SESSION}=; HttpOnly; Path=/; Secure; SameSite=Lax; Max-Age=0`,
+        `${LEGACY_COOKIE_CSRF}=; Path=/; Secure; SameSite=Lax; Max-Age=0`,
+      ] });
   }
 
   if (path === '/api/auth/password-reset/request' && method === 'POST') {

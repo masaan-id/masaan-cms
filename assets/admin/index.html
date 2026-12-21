@@ -2,7 +2,7 @@
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">
 <title>Admin</title><link rel="icon" href="../assets/logo-a-192.png"><link rel="preload" as="image" href="../assets/logo-a-192.png">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#f4f6fb;color:#16233c;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+*{box-sizing:border-box}button,a,input,select,textarea,label,[onclick]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#f4f6fb;color:#16233c;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 a{color:#8a6500}button,input,select,textarea{font:inherit}
 :root{--navy:#081a36;--navy2:#0c2450;--card:#ffffff;--line:#e3e8f2;--gold:#f2b705;--gold2:#ffd23f;--muted:#55698c;--ok:#12805c;--bad:#c0392b;--r:18px}
 .login{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px;/*fix129 background login pilihan Mas Aan fix127-1 diagonal garis emas*/background:linear-gradient(135deg,#0a1f42 0 51.5%,#f2b705 51.5% 52.2%,#ffffff 52.2% 100%)}
@@ -462,7 +462,8 @@ th,td{border-bottom-color:#e8edf6!important}
  body.dash-wp.nav-hidden #proLabel,body.dash-wp.nav-hidden .pro-chev{display:none}
  body.dash-wp.nav-hidden .pro-body{position:fixed;left:76px;bottom:16px;width:232px;background:#0c2450;border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:14px;z-index:96;margin:0}
 }
-</style><script>/* fix193: guard pintu TIDAK jalan di head. localStorage
+html.cms-auth-pending #loginView{display:none!important}html.cms-auth-pending #appView{display:block!important}
+</style><script>/* fix233 anti flash login: cookie sesi/CSRF atau sesi lokal ada = langsung dashboard sejak render pertama, login tidak lewat. */try{if(/(?:^|; )masaan_csrf=/.test(document.cookie)||localStorage.getItem('cmsSessionV2'))document.documentElement.classList.add('cms-auth-pending')}catch(_){}</script><script>/* fix193: guard pintu TIDAK jalan di head. localStorage
    lama (setupDone + loginPath custom basi) tidak boleh memblokir
    dashboard sebelum probe backend selesai; keputusan pintu dibuat
    sesudah CmsStore.ready di akhir halaman. */</script></head>
@@ -4577,6 +4578,13 @@ const _first=_allowed.includes(currentPanel)?currentPanel:(_allowed[0]||'dashboa
 $('#panels').innerHTML=_allowed.map(id=>id===_first&&_panelMap[id]?_panelMap[id]():`<section class="panel" id="panel-${id}" data-lazy="1" aria-busy="true"></section>`).join('')
 +`<section class="panel" id="panel-404"><div class="card empty"><h3>404 — Menu admin tidak ditemukan</h3><p class="muted">Alamat <code id="admin404Hash"></code> bukan menu CMS yang dikenal. Periksa kembali tautannya, atau kembali ke Dashboard.</p><button class="btn" onclick="go('dashboard')">Kembali ke Dashboard</button></div></section>`;
 panelPostProcess(document.getElementById('panel-'+_first));
+/* fix234: panel menu lain dibangun saat browser idle, satu per
+   satu, agar klik menu pertama pun langsung tampil tanpa jeda. */
+const _idleIds=_allowed.filter(id=>id!==_first);
+const _idleStep=()=>{const id=_idleIds.shift();if(!id)return;
+ try{ensurePanel(id)}catch(_){}
+ if(_idleIds.length){if(window.requestIdleCallback)requestIdleCallback(_idleStep,{timeout:2000});else setTimeout(_idleStep,50)}};
+if(_idleIds.length){if(window.requestIdleCallback)requestIdleCallback(_idleStep,{timeout:2000});else setTimeout(_idleStep,300)}
 }
 
 
@@ -4646,6 +4654,7 @@ function restoreDrafts(cap){
  window.scrollTo(0,cap.scrollY);
 }
 function showLoginSync(msg){
+ document.documentElement.classList.remove('cms-auth-pending');
  clearSession();const av=$('#appView');if(av)av.style.display='none';
  const pn=$('#panels');if(pn)pn.innerHTML='';
  const lv=$('#loginView');if(lv)lv.style.display='';
@@ -4916,11 +4925,11 @@ function showDoor404(){
   if(CmsStore.authenticated&&CmsStore.user){
    try{startServerSession(CmsStore.user);await pullServerState(CmsStore.user);showApp();return}
    catch(_){clearSession()}}
-  showSetupOrLogin();updateLoginHint();return}
+  document.documentElement.classList.remove('cms-auth-pending');$('#loginView').style.display='';showSetupOrLogin();updateLoginHint();return}
  /* Fallback lokal murni: perilaku custom login lama tetap. */
  const _localLp=validLoginPath(db.settings.loginPath)?db.settings.loginPath:'admin';
  let _topPath='';try{_topPath=window.top.location.pathname.replace(/^\/+|\/+$/g,'').toLowerCase()}catch(_){}
  if(db.setupDone&&_localLp!=='admin'&&_topPath!==_localLp){showDoor404();return}
  if(db.setupDone&&await verifyStoredSession())showApp();
- else{clearSession();showSetupOrLogin();updateLoginHint()}})();
+ else{document.documentElement.classList.remove('cms-auth-pending');$('#loginView').style.display='';clearSession();showSetupOrLogin();updateLoginHint()}})();
 </script></body></html>

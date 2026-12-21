@@ -102,7 +102,11 @@ function save(db){var raw=saveRaw(JSON.stringify(db));schedulePush();return raw}
    utama. State server kosong -> state lokal saat ini didorong
    sebagai revisi pertama. */
 function pullState(mergeFn){
- return apiFetch(CONTRACT.state).then(function(st){
+ /* fix234: state yang ikut respons login dipakai langsung,
+    tidak fetch /api/state kedua sesudah klik Masuk Dashboard. */
+ var pre=store._loginState;store._loginState=null;
+ var src=pre?Promise.resolve(pre):apiFetch(CONTRACT.state);
+ return src.then(function(st){
   var serverRev=Number(st.revision)||0;
   store.revision=serverRev;setLocalRev(serverRev);
   store.mode='api';store.backendReady=true;store.conflict=false;
@@ -131,17 +135,18 @@ function probe(){
  if(typeof fetch!=='function'){
   store.probeDone=true;return Promise.resolve(store)}
  store.doorPath=topDoorPath()||'admin';
- return apiFetch('/api/health').then(function(h){
-  if(!h||!h.ok)throw new Error('health');
+ /* fix234: health + door + me paralel, bukan tiga antrean. */
+ return Promise.all([
+  apiFetch('/api/health'),
+  apiFetch(CONTRACT.auth+'/door?path='+encodeURIComponent(store.doorPath))
+   .catch(function(){return null}),
+  apiFetch(CONTRACT.auth+'/me').catch(function(){return null}),
+ ]).then(function(r){
+  if(!r[0]||!r[0].ok)throw new Error('health');
   store.backendAvailable=true;
-  return apiFetch(CONTRACT.auth+'/door?path='+encodeURIComponent(store.doorPath))
-   .then(function(d){store.doorAllowed=!!(d&&d.allowed)})
-   .catch(function(){store.doorAllowed=null});
- }).then(function(){
-  if(!store.backendAvailable)return;
-  return apiFetch(CONTRACT.auth+'/me').then(function(me){
-   if(me&&me.ok&&me.user)activateUser(me.user);
-  }).catch(function(){activateUser(null)});
+  store.doorAllowed=r[1]?!!r[1].allowed:null;
+  if(r[2]&&r[2].ok&&r[2].user)activateUser(r[2].user);
+  else activateUser(null);
  }).catch(function(){
   store.backendAvailable=false;store.doorAllowed=null;activateUser(null);
  }).then(function(){store.probeDone=true;return store})}
@@ -180,7 +185,8 @@ store.api={
    if(me&&me.user)activateUser(me.user);return me})},
   login:function(u,p){return apiFetch(CONTRACT.auth+'/login',
    {method:'POST',body:JSON.stringify({username:u,password:p})})
-   .then(function(j){activateUser(j.user);return j})},
+   .then(function(j){activateUser(j.user);
+    store._loginState=j.state||null;return j})},
   setup:function(payload){
    var tok=setupToken();
    if(!tok){var e=new Error('Token setup installer tidak ada. Buka tautan setup sekali pakai dari installer.');e.status=403;return Promise.reject(e)}
