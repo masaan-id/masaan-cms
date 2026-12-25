@@ -2255,7 +2255,7 @@ export function updateDeployConfigured(env = {}) {
     && /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(String(env.CF_SCRIPT_NAME || '').trim());
 }
 function updateCurrentVersion(env = {}) {
-  return String(env.MASAAN_VERSION || env['AK' + 'SARA_VERSION'] || '0.3.1');
+  return String(env.MASAAN_VERSION || env['AK' + 'SARA_VERSION'] || '0.3.2');
 }
 async function updateInstalledVersion(env) {
   try {
