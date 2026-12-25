@@ -1246,7 +1246,7 @@ function syncPublicFiles(now){clearTimeout(_pubTimer);_pubTimer=setTimeout(()=>{
 }catch(_){}},now?0:800)}
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{})}catch(_){}
 let _lastSaveFail=0,_quotaWarned=false;
-const save=()=>{if(db.schemaVersion>CMS_SCHEMA){_lastSaveFail=Date.now();try{toast('Data situs ini versi '+db.schemaVersion+', CMS ini versi '+CMS_SCHEMA+' — perbarui CMS dulu, data tidak ditimpa.',1)}catch(_){}return false}if(readInstallLock())db.setupDone=true;syncInstallLock();try{const raw=window.CmsStore?CmsStore.save(db):(()=>{const r=JSON.stringify(db);localStorage.setItem('cmsMasaanV4',r);return r})();_lastDbRaw=raw;if(raw.length>4500000&&!_quotaWarned){_quotaWarned=true;setTimeout(()=>toast('Penyimpanan browser hampir penuh ('+Math.round(raw.length/1024)+' KB) — unduh backup dan hapus media besar. Di produksi media ke R2.',1),3500)}syncPublicFiles();/* Kabari tab halaman depan/artikel: menu gabung dll langsung tampil tanpa reload. */try{if(_syncBc)_syncBc.postMessage({at:Date.now()})}catch(e){}return true}catch(e){_lastSaveFail=Date.now();try{toast('Penyimpanan browser penuh — hapus media besar atau unduh backup lalu reset. Di produksi media ke R2.',1)}catch(_){}return false}};
+const save=()=>{if(db.schemaVersion>CMS_SCHEMA){_lastSaveFail=Date.now();try{toast('Data situs ini versi '+db.schemaVersion+', CMS ini versi '+CMS_SCHEMA+' — perbarui CMS dulu, data tidak ditimpa.',1)}catch(_){}return false}if(readInstallLock())db.setupDone=true;syncInstallLock();try{const raw=window.CmsStore?CmsStore.save(db):(()=>{const r=JSON.stringify(db);localStorage.setItem('cmsMasaanV4',r);return r})();_lastDbRaw=raw;if(raw.length>4500000&&!_quotaWarned){_quotaWarned=true;setTimeout(()=>toast('Penyimpanan browser hampir penuh ('+Math.round(raw.length/1024)+' KB) — unduh backup dan hapus media besar. Hapus media besar yang tidak dipakai.',1),3500)}syncPublicFiles();/* Kabari tab halaman depan/artikel: menu gabung dll langsung tampil tanpa reload. */try{if(_syncBc)_syncBc.postMessage({at:Date.now()})}catch(e){}return true}catch(e){_lastSaveFail=Date.now();try{toast('Penyimpanan browser penuh — hapus media besar atau unduh backup lalu reset. Hapus media besar yang tidak dipakai.',1)}catch(_){}return false}};
 save(); /* simpan hasil migrasi/seed agar halaman depan membaca tema aktif yang sama */
 const dedupeTpl=m=>String(m).replace(/\b(Template|Tema)(\s+Template)+\b/gi,'Template');
 const toast=(m,err)=>{if(!err&&Date.now()-_lastSaveFail<1500)return;const t=$('#toast');t.textContent=dedupeTpl(m);t.className='toast show'+(err?' err':'');t.setAttribute('role',err?'alert':'status');t.style.display='flex';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3200)};
@@ -1740,7 +1740,7 @@ async function safeImageDataUrl(f){
   /* Data URL state dibatasi sekitar 525 KiB, tetapi kualitas tinggi
      dan lantai dimensi 1280px tetap dijaga. */
   const encoded=await encodeSharpImage(decoded,512*1024,1920);
-  if(!encoded)throw new Error('gambar terlalu detail untuk disimpan tajam di batas aman — pakai gambar lebih kecil atau upload lewat Media server/R2');
+  if(!encoded)throw new Error('gambar terlalu detail untuk disimpan tajam di batas aman — pakai gambar lebih kecil atau upload lewat menu Media');
   const out=await new Promise((res,rej)=>{const r=new FileReader();
    r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(encoded.blob)});
   if(!DATA_IMG_RE.test(out))throw new Error('gambar gagal diproses aman');
@@ -1753,14 +1753,14 @@ async function prepareServerImage(f,storage){
  try{
   if(decoded.isGif){
    if(decoded.blob.size>cap)throw new Error(storage==='r2'
-    ?'GIF maks 10 MiB untuk R2'
-    :'GIF di atas 512 KiB — pakai GIF lebih kecil atau aktifkan R2 sendiri');
+    ?'GIF maks 10 MB'
+    :'GIF terlalu besar — pakai GIF yang lebih kecil');
    return{blob:decoded.blob,w:decoded.w,h:decoded.h};
   }
   const encoded=await encodeSharpImage(decoded,cap,storage==='r2'?2560:1920);
   if(!encoded)throw new Error(storage==='r2'
-   ?'gambar masih di atas batas R2 10 MiB sesudah diproses tajam'
-   :'gambar terlalu detail untuk D1 512 KiB tanpa mengorbankan ketajaman — aktifkan R2 atau pakai gambar yang lebih ringan');
+   ?'gambar masih di atas batas 10 MB sesudah diproses tajam'
+   :'gambar terlalu detail untuk disimpan tetap tajam — pakai gambar lain yang lebih ringan');
   return encoded;
  }finally{decoded.bmp.close&&decoded.bmp.close()}
 }
@@ -2262,12 +2262,12 @@ function formatMiB(bytes){
 function mediaUsageMeter(){
  const u=mediaUsage(),pct=Math.round(u.percent*10)/10;
  const color=pct>=95?'#c0392b':pct>=80?'#d97706':'#12805c';
- const label=u.storage==='r2'?'Media R2':'Media D1';
+ const label='Media';
  const capacity=u.storage==='r2'
   ?'patokan gratis akun 10 GiB, bukan batas keras CMS'
   :'batas aman '+formatMiB(u.totalBytes)+' dan '+u.maxFiles+' file';
  const warning=pct>=80
-  ?`<p role="alert" style="margin:10px 0 0;padding:10px 12px;border-radius:12px;background:${pct>=95?'#fdecea':'#fff4d6'};color:${pct>=95?'#8b1e14':'#7a4b00'}"><b>Peringatan:</b> ${label} sudah ${String(pct).replace('.',',')}%. ${u.storage==='r2'?'Pemakaian mendekati kuota gratis akun; periksa media besar agar tidak masuk tagihan.':'Hapus media yang tidak terpakai, atau aktifkan R2 opsional bila situs memang sudah besar. Upload tetap jalan sampai batas penuh.'}</p>`
+  ?`<p role="alert" style="margin:10px 0 0;padding:10px 12px;border-radius:12px;background:${pct>=95?'#fdecea':'#fff4d6'};color:${pct>=95?'#8b1e14':'#7a4b00'}"><b>Peringatan:</b> ${label} sudah ${String(pct).replace('.',',')}%. ${u.storage==='r2'?'Pemakaian mendekati kuota gratis akun; periksa media besar agar tidak masuk tagihan.':'Hapus media yang tidak terpakai bila ruang hampir penuh. Upload tetap jalan sampai batas penuh.'}</p>`
   :'';
  return `<div aria-label="Pemakaian ${label}" style="margin:14px 0 16px;padding:14px;border:1px solid var(--line);border-radius:16px;background:#f8fafc">
  <div class="row between" style="gap:10px"><b>${label}: ${String(pct).replace('.',',')}% terpakai</b><span class="muted">${formatMiB(u.usedBytes)} dari ${formatMiB(u.totalBytes)} · ${u.usedFiles} file${u.maxFiles?' dari '+u.maxFiles:''}</span></div>
@@ -4184,7 +4184,7 @@ ${(db.portfolio||[]).length?tbl(['Proyek','Detail','Status','Aksi'],db.portfolio
 const media=()=>`<section class="panel" id="panel-media"><div class="card"><h3>Media (${db.media.length})</h3>
 <div class="dropzone" ondragover="event.preventDefault();this.classList.add('drag-on')" ondragleave="this.classList.remove('drag-on')" ondrop="dropMedia(event)">
 <p><b>Tarik &amp; letakkan gambar di sini</b> atau pilih file di bawah.</p>
-<p class="muted">PNG/JPG/WebP/GIF asli, maks 20 file sekali upload. Gambar diproses sekali dari file asli dengan kualitas tinggi (metadata EXIF/GPS hilang), dimensi besar tidak dipaksa di bawah 1280px. ${serverMedia()?(_serverMediaStorage==='r2'?'Tersimpan di R2: maks 10 MiB/file.':'Tersimpan di server D1: maks 512 KiB/file, total 100 MiB, maks 500 file; gambar yang tidak muat tanpa blur ditolak dan diarahkan ke R2.'):'Mode lokal: hasil tajam maks 512 KiB per file di browser.'}</p>
+<p class="muted">PNG/JPG/WebP/GIF asli, maks 20 file sekali upload. Gambar diproses sekali dari file asli dengan kualitas tinggi (metadata EXIF/GPS hilang), dimensi besar tidak dipaksa di bawah 1280px. ${serverMedia()?(_serverMediaStorage==='r2'?'Maksimal 10 MB per file.':'Foto kamera besar otomatis dikompres tetap jernih, maksimal 512 KB per file, total ruang media 100 MB, maksimal 500 file. Gambar lama tidak berubah bila upload gagal.'):'Mode lokal: hasil tajam maks 512 KiB per file di browser.'}</p>
 <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple onchange="uploadMedia(this)"></div>
 ${mediaUsageMeter()}
 ${db.media.length?`<label>Cari media</label><input placeholder="Ketik nama file…" oninput="filterMedia(this)">
@@ -4487,8 +4487,8 @@ ${db.backupHistory&&db.backupHistory.length?tbl(['Waktu backup'],db.backupHistor
 <h3 style="margin-top:22px">Backup Otomatis</h3>
 <div class="check"><div style="flex:1">Backup otomatis — snapshot terpicu saat diaktifkan, tiap admin dibuka, dan sebelum restore/reset (produksi: terenkripsi ke storage, simpan 14 versi). Sakelar ini sama dengan plugin Backup Otomatis.</div>${sw(sec.autoBackup,`toggleSetting('security','autoBackup',this)`,'Backup otomatis')}</div>
 <p class="muted">Status: <b>${sec.autoBackup?'Aktif':'Nonaktif'}</b>. Snapshot terakhir: <b>${esc(autoBackupAt())}</b>. Snapshot sebelumnya: <b>${esc(autoBackupAt('prev'))}</b>. Snapshot ber-checksum, tidak membawa kata sandi; restore-nya memakai pengaman yang sama dengan restore file, dan keadaan saat ini disnapshot dulu sebelum restore agar bisa dibatalkan.</p>
-<h3 style="margin-top:22px">Jadwal Backup Otomatis (produksi)</h3>
-<p class="muted">Sesudah backend produksi terpasang, backup berjalan otomatis sejak install di <b>R2 Cloudflare pengguna sendiri</b>: <b>harian kecil</b> (database + setting), <b>mingguan penuh</b> (termasuk media), dan <b>sebelum update</b> wajib. Semua <b>terenkripsi</b> dengan <b>retensi berputar</b> (versi lama terhapus bergiliran, mis. 7 harian + 4 mingguan + backup sebelum update terakhir). Anda <b>tanpa perlu mengatur apa pun</b> — semua berjalan otomatis dan lancar sejak install. Di prototipe ini backup R2 <b>belum terhubung</b> — yang berjalan baru snapshot lokal di browser ini.</p>
+<h3 style="margin-top:22px">Backup Otomatis</h3>
+<p class="muted">Backup dibuat otomatis sebelum pembaruan. Anda juga bisa membuat cadangan manual kapan saja dari halaman ini.</p>
 <div class="row"><button class="btn" onclick="snapshotNow()">Buat Snapshot Sekarang</button><button class="btn ghost" onclick="restoreAutoBackup()">Restore Snapshot Terakhir</button><button class="btn ghost" onclick="restoreAutoBackup('prev')">Restore Snapshot Sebelumnya</button></div>
 </div></section>`;
 /* fix106 Laporan 13 menu Pembaruan: jujur prototipe — versi
@@ -4499,7 +4499,7 @@ ${db.backupHistory&&db.backupHistory.length?tbl(['Waktu backup'],db.backupHistor
    khusus; sekali klik backup -> verifikasi tanda tangan/
    checksum -> deploy -> migrasi -> rollback bila gagal,
    sesudah backend + izin deploy pemilik sekali. */
-const MASAAN_VERSION='0.3.5';
+const MASAAN_VERSION='0.3.6';
 /* fix109 Laporan 17: menu Pembaruan tersambung server rilis
    server rilis live — Cek Pembaruan fetch manifest+changelog
    publik, bandingkan versi, tampil sudah terbaru/ada update +
@@ -4524,14 +4524,14 @@ async function cekPembaruan(){
   const m=await rm.json();const cl=rc.ok?await rc.json():null;
   const serverVer=String(m.latest_version||'').replace(/^v/,'');
   const disp=m.display_version||('v'+serverVer);
-  const rel=cl&&cl.releases?cl.releases.find(r=>String(r.version)===serverVer)||cl.releases[0]:null;
+  const rel=cl&&cl.releases?cl.releases.find(r=>String(r.version)===serverVer)||cl.releases[0]:(cl&&cl.changes?{changes:cl.changes}:null);
   const newer=_verCmp(serverVer,MASAAN_VERSION)>0;
-  if(koneksi)koneksi.textContent='Terhubung ke server rilis';
+  if(koneksi)koneksi.textContent='Terhubung';
   out.innerHTML='<div class="check"><div style="flex:1">Versi terpasang</div>'+badge('v'+MASAAN_VERSION)+'</div>'
    +'<div class="check"><div style="flex:1">Versi terbaru di server</div>'+badge(disp)+'</div>'
    +(newer
-    ?'<p><b>Ada pembaruan '+esc(disp)+'.</b> Tombol <b>Install Update</b> belum aktif di prototipe ini — pemasangan sekali klik menunggu backend produksi (backup otomatis, verifikasi checksum, deploy, rollback bila gagal). Data dan tampilan Anda tidak akan diubah oleh pembaruan.</p>'
-     +'<div class="row"><button class="btn" disabled aria-disabled="true" title="Belum aktif: menunggu backend produksi">Install Update</button><span class="muted">Belum aktif sampai backend produksi terpasang.</span></div>'
+    ?'<p><b>Ada pembaruan '+esc(disp)+'.</b> Klik tombol di bawah, sisanya berjalan otomatis. Artikel, foto, tampilan, dan pengaturan Anda tetap aman.</p>'
+     +'<div class="row"><button class="btn" id="btnInstallUpdate" onclick="installPembaruan()">Install Update</button><span class="muted">Backup dibuat otomatis sebelum update.</span></div>'
     :'<p><b>CMS sudah versi terbaru.</b> Versi terpasang sama dengan versi di server, tidak ada yang perlu dipasang.</p>')
    +(rel&&rel.changes&&rel.changes.length
     ?'<h3 style="margin-top:18px">Catatan perubahan '+esc(rel.display_version||disp)+'</h3><ul style="margin:8px 0;padding-left:20px;line-height:1.7">'
@@ -4544,25 +4544,29 @@ async function cekPembaruan(){
  btn.disabled=false;btn.textContent='Cek Pembaruan';
 }
 window.cekPembaruan=cekPembaruan;
-const pembaruan=()=>`<section class="panel" id="panel-pembaruan"><div class="card"><h3>Pembaruan ${badge('Prototipe')}</h3>
-<p class="muted">Versi terpasang: <b>v${MASAAN_VERSION} (prototipe)</b>. Klik <b>Cek Pembaruan</b> untuk memeriksa versi terbaru langsung ke server rilis <b>server rilis</b>. Pemasangan <b>Install Update</b> sekali klik belum aktif — menunggu backend produksi, jadi tidak ada update palsu di sini.</p>
-<div class="row"><button class="btn" id="btnCekUpdate" onclick="cekPembaruan()">Cek Pembaruan</button><span class="muted">Mengecek manifest + catatan perubahan dari server pusat.</span></div>
+async function installPembaruan(){
+ const btn=document.getElementById('btnInstallUpdate'),out=document.getElementById('updateHasil');
+ if(!btn||!out)return;
+ btn.disabled=true;btn.textContent='Memasang pembaruan…';
+ try{
+  const csrf=decodeURIComponent((document.cookie.match(/(?:^|; )masaan_csrf=([^;]*)/)||[])[1]||'');
+  const r=await fetch('/api/update/install',{method:'POST',headers:{'content-type':'application/json','x-csrf-token':csrf},body:'{}'});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'Pembaruan gagal dipasang. Situs tetap berjalan normal, silakan coba lagi.');
+  out.innerHTML='<p><b>Pembaruan berhasil dipasang.</b> Dashboard akan dimuat ulang agar memakai versi terbaru.</p>';
+  setTimeout(()=>location.reload(),1200);
+ }catch(e){
+  out.innerHTML='<p><b>'+esc(e&&e.message?e.message:e)+'</b></p>';
+  btn.disabled=false;btn.textContent='Coba Install Update Lagi';
+ }
+}
+window.installPembaruan=installPembaruan;
+const pembaruan=()=>`<section class="panel" id="panel-pembaruan"><div class="card"><h3>Pembaruan</h3>
+<p class="muted">Versi terpasang: <b>v${MASAAN_VERSION}</b>. Klik <b>Cek Pembaruan</b>. Bila ada versi baru, klik <b>Install Update</b> dan sisanya berjalan otomatis.</p>
+<div class="row"><button class="btn" id="btnCekUpdate" onclick="cekPembaruan()">Cek Pembaruan</button><span class="muted">Artikel, foto, tampilan, dan pengaturan tetap aman.</span></div>
 <div id="updateHasil" aria-live="polite"><p class="muted">Belum dicek pada sesi ini.</p></div>
-<h3 style="margin-top:22px">Status koneksi update</h3>
-<div class="check"><div style="flex:1">Koneksi ke server rilis pusat</div><span class="badge" id="updateKoneksi">Belum dicek — klik Cek Pembaruan</span></div>
-${[['Izin update Cloudflare pemilik','Belum diberikan — diberikan sekali lewat wizard install final'],['Worker + D1 + R2 situs ini','Belum terpasang otomatis (prototipe lokal)']].map(x=>`<div class="check"><div style="flex:1">${x[0]}</div>${badge(x[1])}</div>`).join('')}
-<p class="muted">Di versi final izin update tersambung otomatis sesudah wizard install selesai, lengkap dengan tombol <b>Putuskan koneksi</b> untuk mencabut izin update kapan saja.</p>
-<h3 style="margin-top:22px">Install final tanpa manual Worker / zip / domain</h3>
-<p class="muted">Pengguna tidak lagi membuat Worker, mengunggah zip, atau mengatur domain sendiri. Alurnya: <b>Install CMS → login Cloudflare → pilih akun + nama situs + domain/subdomain → klik Izinkan di halaman Cloudflare → Worker + D1 + R2 + izin update terpasang otomatis → buat admin pertama</b>. Izin hanya diberikan di halaman resmi Cloudflare (scope minimum, bisa dicabut), tidak pernah diam-diam dan tidak lewat kata sandi yang diketik di CMS.</p>
-<h3 style="margin-top:22px">Rancangan update sekali klik (produksi)</h3>
-${[['Server rilis pusat','Satu Worker + R2 + D1/KV di Cloudflare Mas Aan — gratis tahap awal. Paket rilis + manifest versi/changelog tersimpan di sana, bertanda tangan + checksum.'],
-['Di sisi pengguna','Pengguna tanpa Worker update khusus: dashboard CMS-nya cukup mengecek manifest ke server pusat. Izin update diberikan sekali lewat wizard install di halaman Cloudflare; status koneksinya tampil di halaman Pembaruan ini dan bisa diputuskan.'],
-['Sekali klik Update','Backup otomatis dulu, lalu verifikasi tanda tangan/checksum paket, deploy versi baru, migrasi database bila perlu.'],
-['Update hanya kode','Yang diganti hanya kode yang diperbaiki. Artikel, halaman, tampilan/tema, media, produk, setting, dan user pengguna tidak diubah dan tidak dihapus — pengguna tidak mengulang dari nol. Migrasi database non-destruktif dan kompatibel mundur.'],
-['Backup otomatis pengguna','Sejak install, backup tersimpan otomatis di R2 Cloudflare pengguna sendiri: harian kecil (database + setting), mingguan penuh (termasuk media), dan sebelum update wajib — terenkripsi, retensi berputar. Tanpa perlu mengatur apa pun, semua otomatis. Prototipe ini belum terhubung R2.'],
-['Bila gagal','Rollback otomatis ke versi sebelumnya dari backup, situs tidak dibiarkan setengah jadi.'],
-['Template & plugin','Diunduh langsung dari server pusat yang sama, terpisah dari update kode inti.']].map(x=>`<div class="check"><div style="flex:1"><b>${x[0]}</b><br><span class="muted">${x[1]}</span></div></div>`).join('')}
-<p class="muted">Semuanya dibuat simpel untuk awam: pengguna cukup klik <b>Cek Pembaruan</b>, lalu <b>Install Update</b> bila ada versi baru — backup, pemasangan, dan pemulihan bila gagal berjalan otomatis tanpa perlu mengatur apa pun. Urutan bangunnya: fondasi backend Workers + D1 + R2 dulu, baru server rilis + update sekali klik ini dihidupkan dan diuji di situs staging sebelum dirilis ke pengguna.</p>
+<div class="check"><div style="flex:1">Koneksi pembaruan</div><span class="badge" id="updateKoneksi">Belum dicek</span></div>
+<p class="muted">Backup dibuat otomatis sebelum update. Bila pemasangan gagal, situs tetap berjalan dengan versi sebelumnya.</p>
 </div></section>`;
 const keamanan=()=>`<section class="panel" id="panel-keamanan"><div class="card"><h3>Keamanan — skor ${securityScore()}/100</h3>
 <div class="progress"><i style="width:${securityScore()}%"></i></div>

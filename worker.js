@@ -2266,7 +2266,7 @@ export function updateDeployConfigured(env = {}) {
     && /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(String(env.CF_SCRIPT_NAME || '').trim());
 }
 function updateCurrentVersion(env = {}) {
-  return String(env.MASAAN_VERSION || env['AK' + 'SARA_VERSION'] || '0.3.5');
+  return String(env.MASAAN_VERSION || env['AK' + 'SARA_VERSION'] || '0.3.6');
 }
 async function updateInstalledVersion(env) {
   try {
@@ -2618,7 +2618,7 @@ async function installUpdate(env, user) {
         requires_owner_deploy_permission: !deployed,
         note: deployed
           ? 'Update terpasang: kode terdeploy, migrasi non-destruktif dan verifikasi lolos.'
-          : 'Paket terverifikasi, backup + migrasi non-destruktif selesai' + (assetsInstalled ? ', aset dashboard/front terbaru sudah terpasang otomatis dari dashboard' : '') + '. Deploy kode server baru butuh izin deploy pemilik (env CF_API_TOKEN + CF_ACCOUNT_ID + CF_SCRIPT_NAME); kode server lama tetap jalan aman.' };
+          : 'Paket terverifikasi, backup + migrasi non-destruktif selesai' + (assetsInstalled ? ', aset dashboard/front terbaru sudah terpasang otomatis dari dashboard' : '') + '. Bagian server tetap memakai versi sebelumnya sampai izin pemasangan diberikan sekali oleh pemilik situs; situs tetap jalan aman.' };
     } catch (e) {
       let rolledBack = false, restoredRows = null;
       try { restoredRows = await restoreBackup(env, backupRow, user.id); rolledBack = true; }
