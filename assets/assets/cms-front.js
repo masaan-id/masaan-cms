@@ -2533,6 +2533,10 @@ function polishPublic(doc){
      Tinggi header terukur ulang tiap scroll sehingga strip keranjang
      berjarak aman 10px dan scroll-padding jangkar tidak menutupi judul konten. */
   +'header.site.cms-header-compact .links{display:flex !important;flex-wrap:wrap;justify-content:center;gap:2px 16px !important;margin-top:1px !important;padding-top:3px !important;padding-bottom:2px !important}'
+  /* Di lebar burger menu mobile/tablet hanya tampil bila hamburger
+     diklik (checkbox tercentang); scroll/compact tidak boleh
+     membuka menu sendiri (temuan Demo Salon 23 Des 2026). */
+  +'@media(max-width:1024px){header.site.cms-header-compact .nav-toggle:not(:checked)~.links{display:none !important}header.site.cms-header-compact .nav-toggle:checked~.links{display:flex !important}}'
   +'header.site.cms-header-compact .links a{display:inline-flex;align-items:center;min-height:28px !important;font-size:12.5px !important;white-space:nowrap}'
   +'header.site.cms-header-compact .nav .btn{padding:8px 14px !important;font-size:13px !important}'
   /* Bar keranjang sticky ringkas di bawah header, posisi sama semua halaman. */

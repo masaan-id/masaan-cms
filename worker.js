@@ -9901,11 +9901,22 @@ async function handle(req, env) {
     const rows = await env.DB.prepare(
       'SELECT id,key,content_type,size,uploader_id,alt,caption,created_at,storage FROM media ORDER BY created_at DESC LIMIT 500').all();
     const usage = await env.DB.prepare(
-      "SELECT COALESCE(SUM(size),0) AS total, COUNT(*) AS n FROM media WHERE storage='d1'").first();
+      `SELECT COALESCE(SUM(CASE WHEN storage='d1' THEN size ELSE 0 END),0) AS d1_total,
+              COALESCE(SUM(CASE WHEN storage='d1' THEN 1 ELSE 0 END),0) AS d1_n,
+              COALESCE(SUM(CASE WHEN storage='r2' THEN size ELSE 0 END),0) AS r2_total,
+              COALESCE(SUM(CASE WHEN storage='r2' THEN 1 ELSE 0 END),0) AS r2_n
+       FROM media`).first();
+    const d1Used = Number(usage?.d1_total || 0), d1Files = Number(usage?.d1_n || 0);
+    const r2Used = Number(usage?.r2_total || 0), r2Files = Number(usage?.r2_n || 0);
     return json({ ok: true, storage: env.MEDIA ? 'r2' : 'd1',
       limits: { max_bytes: env.MEDIA ? 10 * 1024 * 1024 : D1_MEDIA_MAX_BYTES,
-        total_bytes: D1_MEDIA_TOTAL_BYTES, max_files: D1_MEDIA_MAX_FILES,
-        used_bytes: Number(usage?.total || 0), used_files: Number(usage?.n || 0) },
+        total_bytes: env.MEDIA ? 10 * 1024 * 1024 * 1024 : D1_MEDIA_TOTAL_BYTES,
+        max_files: env.MEDIA ? 0 : D1_MEDIA_MAX_FILES,
+        used_bytes: env.MEDIA ? r2Used : d1Used,
+        used_files: env.MEDIA ? r2Files : d1Files,
+        d1_used_bytes: d1Used, d1_used_files: d1Files,
+        r2_used_bytes: r2Used, r2_used_files: r2Files,
+        warning_percent: 80 },
       media: (rows.results || []).map(m => ({ ...m, url: '/' + m.key })) });
   }
   const mediaIdMatch = path.match(/^\/api\/media\/(\d+)$/);
@@ -10036,7 +10047,12 @@ async function handle(req, env) {
       'content-security-policy': "default-src 'none'; sandbox",
     };
     if (ifNoneMatch(req, etag)) return new Response(null, { status: 304, headers });
-    return new Response(method === 'HEAD' ? null : (row?.data || obj.body), { headers });
+    const body = row?.data
+      ? (row.data instanceof Uint8Array ? row.data : new Uint8Array(row.data))
+      : obj.body;
+    if (body && Number.isFinite(body.byteLength))
+      headers['content-length'] = String(body.byteLength);
+    return new Response(method === 'HEAD' ? null : body, { headers });
   }
 
   return err(404, 'rute tidak ditemukan');

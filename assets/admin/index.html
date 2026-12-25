@@ -1665,8 +1665,13 @@ $('#tplEditor').innerHTML=`<div class="card tpl-editor-card" style="margin-top:1
 <label>Gambar section</label><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="sectionImage(${i},${j},this)">${s[4]&&DATA_IMG_RE.test(String(s[4]))?'<img src="'+esc(s[4])+'" alt="Pratinjau gambar section" style="width:100%;max-height:160px;object-fit:cover;border-radius:12px;margin-top:10px">':''}</div>`).join('')}</div>
 <div class="row" style="margin-top:13px"><button class="btn" onclick="saveTheme(${i})">Simpan Semua Section</button><button class="btn ghost" onclick="visualEditor(${i})">🎨 Visual Editor</button><a class="btn ghost" href="/" target="_blank" rel="noopener">Lihat Halaman Depan ↗</a></div><div id="tplVisual"></div></div>`;
 if(!keepScroll)$('#tplEditor').scrollIntoView({behavior:'smooth'})}
-async function safeImageDataUrl(f){
- if(!f||f.size>1500000)throw new Error('gambar maks 1,5 MB di prototipe');
+/* fix235 kualitas gambar: proses sekali dari file asli, kualitas
+   tinggi dicoba dulu, dimensi tidak dipaksa turun di bawah 1280px
+   untuk gambar besar. PNG/logo dipertahankan PNG bila muat agar
+   tepi dan tulisan tidak melembut. Bila tetap tidak muat D1,
+   gambar ditolak dengan arahan R2, bukan diam-diam dibuat blur. */
+async function decodeSafeImage(f){
+ if(!f||f.size>15*1024*1024)throw new Error('gambar maks 15 MB');
  const buf=new Uint8Array(await f.arrayBuffer());
  const isPng=buf[0]===0x89&&buf[1]===0x50&&buf[2]===0x4e&&buf[3]===0x47;
  const isJpg=buf[0]===0xff&&buf[1]===0xd8&&buf[2]===0xff;
@@ -1678,39 +1683,92 @@ async function safeImageDataUrl(f){
  let bmp;try{bmp=await createImageBitmap(blob)}catch(e){throw new Error('gambar rusak/tidak bisa dibaca')}
  if(bmp.width>8000||bmp.height>8000||bmp.width*bmp.height>40000000){bmp.close&&bmp.close();
   throw new Error('dimensi gambar terlalu besar (maks 8000×8000)')}
- if(isGif){const gw=bmp.width,gh=bmp.height;bmp.close&&bmp.close();
-  /* GIF animasi dipertahankan apa adanya, jadi wajib bersih: harus
-     berakhir trailer GIF (0x3B) tanpa selipan HTML/script (polyglot). */
+ if(isGif){
   const tail=new TextDecoder('latin1').decode(buf.slice(-4096)).toLowerCase();
-  if(buf[buf.length-1]!==0x3b||tail.includes('<script')||tail.includes('<html')||tail.includes('<?php'))
-   throw new Error('GIF mengandung selipan berbahaya — ditolak');
-  const out=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(blob)});
-  if(!DATA_IMG_RE.test(out))throw new Error('gambar gagal diproses aman');
-  return {src:out,w:gw,h:gh}}
- /* Gambar digambar ulang: metadata EXIF/GPS & isi selipan (polyglot) hilang. */
- /* Kecilkan bertahap sampai dataURL muat aman di penyimpanan browser
-    (target <=700 ribu karakter); gambar raksasa tidak menghabiskan kuota. */
- let out='',ow=0,oh=0;
- for(const [maxDim,q] of [[1920,.85],[1600,.82],[1280,.8],[1024,.75],[800,.7],[640,.65]]){
-  const scale=Math.min(1,maxDim/Math.max(bmp.width,bmp.height));
-  const cv=document.createElement('canvas');
-  cv.width=Math.max(1,Math.round(bmp.width*scale));cv.height=Math.max(1,Math.round(bmp.height*scale));
-  cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
-  out=cv.toDataURL('image/webp',q);
-  if(!DATA_IMG_RE.test(out))out=cv.toDataURL('image/png');
-  ow=cv.width;oh=cv.height;
-  if(DATA_IMG_RE.test(out)&&out.length<=700000)break;
+  if(buf[buf.length-1]!==0x3b||tail.includes('<script')||tail.includes('<html')||tail.includes('<?php')){
+   bmp.close&&bmp.close();throw new Error('GIF mengandung selipan berbahaya — ditolak')}}
+ return{buf,blob,bmp,type,isPng,isGif,w:bmp.width,h:bmp.height};
+}
+function canvasImageBlob(bmp,maxDim,type,quality){
+ const scale=Math.min(1,maxDim/Math.max(bmp.width,bmp.height));
+ const cv=document.createElement('canvas');
+ cv.width=Math.max(1,Math.round(bmp.width*scale));
+ cv.height=Math.max(1,Math.round(bmp.height*scale));
+ const ctx=cv.getContext('2d');
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ ctx.drawImage(bmp,0,0,cv.width,cv.height);
+ return new Promise(resolve=>cv.toBlob(blob=>resolve(
+  blob?{blob,w:cv.width,h:cv.height}:null),type,quality));
+}
+async function encodeSharpImage(decoded,capBytes,maxDimCap){
+ const origMax=Math.max(decoded.w,decoded.h);
+ const floor=origMax>1280?1280:origMax;
+ const dims=[...new Set([Math.min(origMax,maxDimCap),1920,1760,1600,1440,1280]
+  .filter(d=>d>=floor&&d<=Math.min(origMax,maxDimCap)))];
+ if(decoded.isPng){
+  for(const dim of dims){
+   const out=await canvasImageBlob(decoded.bmp,dim,'image/png');
+   if(out&&out.blob.size<=capBytes)return out;
+  }
  }
- bmp.close&&bmp.close();
- if(!DATA_IMG_RE.test(out))throw new Error('gambar gagal diproses aman');
- if(out.length>1400000)throw new Error('gambar terlalu besar sesudah dikompres — pakai gambar lebih kecil');
- return {src:out,w:ow,h:oh};
+ const attempts=[];
+ /* Utamakan dimensi terbesar yang masih tajam, baru turunkan kualitas
+    bertahap. Cadangan terakhir 78/76 hanya sesudah semua dimensi
+    dicoba pada kualitas 80, agar foto kamera tetap terpasang. */
+ for(const dim of dims)for(const q of [.92,.90,.88,.85,.82,.80])attempts.push([dim,q]);
+ for(const q of [.78,.76])for(const dim of dims)attempts.push([dim,q]);
+ if(origMax<=1280)attempts.push([origMax,.74]);
+ const skipDim=new Set();
+ for(const [dim,q] of attempts){
+  if(skipDim.has(dim)&&q>.85)continue;
+  const out=await canvasImageBlob(decoded.bmp,dim,'image/webp',q);
+  if(out&&out.blob.size<=capBytes)return out;
+  if(out&&out.blob.size>capBytes*2.2)skipDim.add(dim);
+ }
+ return null;
+}
+async function safeImageDataUrl(f){
+ const decoded=await decodeSafeImage(f);
+ try{
+  if(decoded.isGif){
+   if(decoded.blob.size>1500000)throw new Error('GIF maks 1,5 MB untuk gambar section/lokal');
+   const out=await new Promise((res,rej)=>{const r=new FileReader();
+    r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(decoded.blob)});
+   if(!DATA_IMG_RE.test(out))throw new Error('gambar gagal diproses aman');
+   return{src:out,w:decoded.w,h:decoded.h};
+  }
+  /* Data URL state dibatasi sekitar 525 KiB, tetapi kualitas tinggi
+     dan lantai dimensi 1280px tetap dijaga. */
+  const encoded=await encodeSharpImage(decoded,512*1024,1920);
+  if(!encoded)throw new Error('gambar terlalu detail untuk disimpan tajam di batas aman — pakai gambar lebih kecil atau upload lewat Media server/R2');
+  const out=await new Promise((res,rej)=>{const r=new FileReader();
+   r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(encoded.blob)});
+  if(!DATA_IMG_RE.test(out))throw new Error('gambar gagal diproses aman');
+  return{src:out,w:encoded.w,h:encoded.h};
+ }finally{decoded.bmp.close&&decoded.bmp.close()}
+}
+async function prepareServerImage(f,storage){
+ const decoded=await decodeSafeImage(f);
+ const cap=storage==='r2'?10*1024*1024:512*1024;
+ try{
+  if(decoded.isGif){
+   if(decoded.blob.size>cap)throw new Error(storage==='r2'
+    ?'GIF maks 10 MiB untuk R2'
+    :'GIF di atas 512 KiB — pakai GIF lebih kecil atau aktifkan R2 sendiri');
+   return{blob:decoded.blob,w:decoded.w,h:decoded.h};
+  }
+  const encoded=await encodeSharpImage(decoded,cap,storage==='r2'?2560:1920);
+  if(!encoded)throw new Error(storage==='r2'
+   ?'gambar masih di atas batas R2 10 MiB sesudah diproses tajam'
+   :'gambar terlalu detail untuk D1 512 KiB tanpa mengorbankan ketajaman — aktifkan R2 atau pakai gambar yang lebih ringan');
+  return encoded;
+ }finally{decoded.bmp.close&&decoded.bmp.close()}
 }
 async function sectionImage(i,j,input){if(deny('template'))return;const f=input.files[0];if(!f)return;
 try{const _im=await safeImageDataUrl(f);const _old=db.themes[i].sections[j][4];db.themes[i].sections[j][4]=_im.src;
 if(!save()){db.themes[i].sections[j][4]=_old;toast('Penyimpanan penuh — gambar section belum tersimpan',1);return}
 customTheme(i);toast('Gambar section tersimpan')}
-catch(err){toast('Gambar ditolak — '+(err.message||'tidak valid'),1)}finally{input.value=''}}
+catch(err){toast('Gambar ditolak — '+(err.message||'tidak valid')+'. Gambar lama tetap tampil, tidak menjadi blank.',1)}finally{input.value=''}}
 function saveTheme(i){if(deny('template'))return;const t=db.themes[i];t.replacements=Array.isArray(t.replacements)?t.replacements:[];
 t.sections.forEach((s,j)=>{[1,2,3].forEach(k=>{const el=$('#sec-'+i+'-'+j+'-'+(k-1));if(!el)return;const v=el.value;
 const idx=t.replacements.findIndex(r=>Array.isArray(r)&&r[2]===j&&r[3]===k);
@@ -1830,7 +1888,7 @@ async function visUpload(j,input){const V=window.__vis;if(!V||deny('template'))r
    kb:Math.round(im.src.length*3/4096),at:new Date().toISOString().slice(0,10)};
   db.media.unshift(m);if(!save()){db.media.shift();throw new Error('penyimpanan penuh')}
   visPushUndo();V.draft.visual.images[j]=m.id;visRender(false);toast('Foto terunggah ke Media dan dipasang di section')}
- catch(err){toast('Foto ditolak — '+(err.message||'tidak valid'),1)}
+ catch(err){toast('Foto ditolak — '+(err.message||'tidak valid')+'. Foto lama tetap tampil, tidak menjadi blank.',1)}
  finally{input.value=''}}
 function visAccent(val){const V=window.__vis;if(!V)return;
  if(!V._typing){visPushUndo();V._typing=true;setTimeout(()=>{V._typing=false},800)}
@@ -2174,27 +2232,52 @@ function dataUrlBlob(src){const m=String(src).match(/^data:([^;,]+);base64,(.*)$
  const bin=atob(m[2].replace(/\s/g,''));const bytes=new Uint8Array(bin.length);
  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
  return new Blob([bytes],{type:m[1]})}
-async function compressForServer(im){
- let blob=dataUrlBlob(im.src);
- if(blob.size<=512*1024)return{blob,w:im.w,h:im.h};
- if(blob.type==='image/gif')throw new Error('GIF sesudah proses masih di atas 512 KiB — pakai GIF lebih kecil atau aktifkan R2 sendiri');
- const bmp=await createImageBitmap(blob);
- for(const [maxDim,q] of [[1600,.8],[1280,.76],[1024,.72],[800,.68],[640,.62],[480,.58]]){
-  const scale=Math.min(1,maxDim/Math.max(bmp.width,bmp.height));
-  const cv=document.createElement('canvas');
-  cv.width=Math.max(1,Math.round(bmp.width*scale));cv.height=Math.max(1,Math.round(bmp.height*scale));
-  cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
-  const out=await new Promise(r=>cv.toBlob(r,'image/webp',q));
-  if(out&&out.size<=512*1024){bmp.close&&bmp.close();return{blob:out,w:cv.width,h:cv.height}}
-  if(out)blob=out;
- }
- bmp.close&&bmp.close();
- throw new Error('gambar masih di atas batas aman D1 512 KiB sesudah dikompres — pakai gambar lebih kecil atau aktifkan R2 sendiri')}
-let _serverMediaSyncing=false;
+let _serverMediaSyncing=false,_serverMediaStorage='d1',_serverMediaLimits=null;
+function rememberMediaLimits(res){
+ if(!res)return;
+ _serverMediaStorage=res.storage==='r2'?'r2':'d1';
+ if(res.limits&&typeof res.limits==='object')_serverMediaLimits=res.limits;
+}
+function mediaUsage(){
+ const server=serverMedia(),storage=server?_serverMediaStorage:'d1';
+ const limits=server&&_serverMediaLimits?_serverMediaLimits:{};
+ const fallback=(db.media||[]).filter(m=>!server||(m.storage||'d1')===storage);
+ const usedBytes=Number.isFinite(Number(limits.used_bytes))&&limits.used_bytes!=null
+  ?Number(limits.used_bytes)
+  :fallback.reduce((n,m)=>n+(Number(m.size)||Number(m.kb||0)*1024||0),0);
+ const usedFiles=Number.isFinite(Number(limits.used_files))&&limits.used_files!=null
+  ?Number(limits.used_files):fallback.length;
+ const totalBytes=Number(limits.total_bytes)||(storage==='r2'?10*1024*1024*1024:100*1024*1024);
+ const maxFiles=Number(limits.max_files)||(storage==='r2'?0:500);
+ const bytePercent=totalBytes?usedBytes/totalBytes*100:0;
+ const filePercent=maxFiles?usedFiles/maxFiles*100:0;
+ return{server,storage,usedBytes,usedFiles,totalBytes,maxFiles,
+  percent:Math.min(100,Math.max(bytePercent,filePercent)),bytePercent,filePercent};
+}
+function formatMiB(bytes){
+ const mib=bytes/1024/1024;
+ return (mib>=1024?(mib/1024).toFixed(2).replace('.',',')+' GiB'
+  :mib.toFixed(mib>=10?1:2).replace('.',',')+' MiB');
+}
+function mediaUsageMeter(){
+ const u=mediaUsage(),pct=Math.round(u.percent*10)/10;
+ const color=pct>=95?'#c0392b':pct>=80?'#d97706':'#12805c';
+ const label=u.storage==='r2'?'Media R2':'Media D1';
+ const capacity=u.storage==='r2'
+  ?'patokan gratis akun 10 GiB, bukan batas keras CMS'
+  :'batas aman '+formatMiB(u.totalBytes)+' dan '+u.maxFiles+' file';
+ const warning=pct>=80
+  ?`<p role="alert" style="margin:10px 0 0;padding:10px 12px;border-radius:12px;background:${pct>=95?'#fdecea':'#fff4d6'};color:${pct>=95?'#8b1e14':'#7a4b00'}"><b>Peringatan:</b> ${label} sudah ${String(pct).replace('.',',')}%. ${u.storage==='r2'?'Pemakaian mendekati kuota gratis akun; periksa media besar agar tidak masuk tagihan.':'Hapus media yang tidak terpakai, atau aktifkan R2 opsional bila situs memang sudah besar. Upload tetap jalan sampai batas penuh.'}</p>`
+  :'';
+ return `<div aria-label="Pemakaian ${label}" style="margin:14px 0 16px;padding:14px;border:1px solid var(--line);border-radius:16px;background:#f8fafc">
+ <div class="row between" style="gap:10px"><b>${label}: ${String(pct).replace('.',',')}% terpakai</b><span class="muted">${formatMiB(u.usedBytes)} dari ${formatMiB(u.totalBytes)} · ${u.usedFiles} file${u.maxFiles?' dari '+u.maxFiles:''}</span></div>
+ <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${label} ${pct} persen" style="height:12px;margin-top:10px;overflow:hidden;border-radius:999px;background:#e3e8f2"><div style="width:${pct}%;height:100%;border-radius:999px;background:${color}"></div></div>
+ <p class="muted" style="margin:8px 0 0">Sisa sekitar ${formatMiB(Math.max(0,u.totalBytes-u.usedBytes))}${u.maxFiles?' dan '+Math.max(0,u.maxFiles-u.usedFiles)+' file':''} · ${capacity}.</p>${warning}</div>`;
+}
 async function syncServerMedia(){
  if(!serverMedia()||_serverMediaSyncing)return;_serverMediaSyncing=true;
  try{
-  const res=await CmsStore.api.media.list();const rows=(res&&res.media)||[];
+  const res=await CmsStore.api.media.list();rememberMediaLimits(res);const rows=(res&&res.media)||[];
   let changed=false;
   for(const r of rows){
    const url=r.url||('/'+r.key);
@@ -2206,7 +2289,7 @@ async function syncServerMedia(){
     db.media.unshift(m);changed=true}
    else if(m.alt!==cleanText(r.alt||'',200)&&r.alt){m.alt=cleanText(r.alt,200);changed=true}
   }
-  if(changed){save();if(currentPanel==='media'){render();go('media')}}
+  if(changed)save();if(currentPanel==='media'){render();go('media')}
  }catch(_){/* daftar server gagal: media lokal/state tetap tampil */}
  finally{_serverMediaSyncing=false}}
 /* fix195 komentar/pesan server: dashboard perangkat lain menarik
@@ -2242,14 +2325,14 @@ async function uploadMediaFiles(files){
  if(deny('media'))return;
  const list=[...files];if(!list.length)return;
  let ok=0,gagal=0,duplikat=0;
+ if(serverMedia()){
+  try{rememberMediaLimits(await CmsStore.api.media.list())}catch(_){}}
  for(const f of list.slice(0,20)){
   try{
-   const im=await safeImageDataUrl(f);
-   if(db.media.some(m=>m.src===im.src)){duplikat++;continue}
    const alt=cleanText(f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' '),200);
    let item;
    if(serverMedia()){
-    const c=await compressForServer(im);
+    const c=await prepareServerImage(f,_serverMediaStorage);
     const res=await CmsStore.api.media.upload(c.blob,{name:f.name,alt});
     const sm=(res&&res.media)||{};
     if(!sm.url)throw new Error('server tidak mengembalikan URL media');
@@ -2257,7 +2340,11 @@ async function uploadMediaFiles(files){
      name:cleanText(f.name,160),alt,src:sm.url,url:sm.url,serverId:sm.id||0,
      storage:sm.storage||'d1',size:sm.size||c.blob.size,w:c.w,h:c.h,
      kb:Math.round((sm.size||c.blob.size)/1024),at:isoDay(new Date())};
+    if(_serverMediaLimits){_serverMediaLimits.used_bytes=(Number(_serverMediaLimits.used_bytes)||0)+(sm.size||c.blob.size);
+     _serverMediaLimits.used_files=(Number(_serverMediaLimits.used_files)||0)+1}
    }else{
+    const im=await safeImageDataUrl(f);
+    if(db.media.some(m=>m.src===im.src)){duplikat++;continue}
     item={id:randId('media'),owner:String((window.__cmsSession&&window.__cmsSession.u)||''),name:cleanText(f.name,160),alt,
      src:im.src,w:im.w,h:im.h,kb:Math.round(im.src.length*3/4096),at:isoDay(new Date())};
    }
@@ -2265,11 +2352,11 @@ async function uploadMediaFiles(files){
    auditAdmin('Media '+cleanText(f.name,80)+' diupload');
    if(!save()){db.media.shift();db.audit.shift();gagal++;toast((serverMedia()?'Media server belum tercatat di dashboard — ':'Penyimpanan browser penuh — ')+f.name+' belum tersimpan. Hapus media besar dulu.',1);break}
    ok++;
-  }catch(err){gagal++;toast(f.name+' ditolak — '+(err.message||'tidak valid'),1)}
+  }catch(err){gagal++;toast(f.name+' ditolak — '+(err.message||'tidak valid')+'. Gambar yang sudah tampil tidak berubah.',1)}
  }
  render();go('media');
  const lebih=list.length>20?' '+(list.length-20)+' file di atas batas 20 tidak diproses.':'';
- if(ok)toast(ok+' media terupload'+(duplikat?', '+duplikat+' duplikat dilewati':'')+(gagal?', '+gagal+' gagal':'')+'.'+lebih);
+ if(ok){const _u=mediaUsage();toast(ok+' media terupload'+(duplikat?', '+duplikat+' duplikat dilewati':'')+(gagal?', '+gagal+' gagal':'')+'.'+lebih+(_u.percent>=80?' Peringatan: media '+_u.storage.toUpperCase()+' sudah '+String(Math.round(_u.percent*10)/10).replace('.',',')+'% terpakai.':''),_u.percent>=80?1:0)}
  else if(duplikat&&!gagal)toast('Semua file itu sudah ada di Media (duplikat) — tidak ditambah lagi.'+lebih,1);
 }
 async function uploadMedia(input){await uploadMediaFiles(input.files);input.value=''}
@@ -2615,6 +2702,9 @@ function delMedia(i){if(deny('media'))return;const m=db.media[i];if(!m)return;if
     try{await CmsStore.api.media.remove(m.serverId)}
     catch(err){toast('Hapus media server gagal — '+(err.message||'coba lagi'),1);return}}
    const jj=db.media.indexOf(m);if(jj<0)return;db.media.splice(jj,1);
+   if(_serverMediaLimits&&(m.storage||'d1')===_serverMediaStorage){
+    _serverMediaLimits.used_bytes=Math.max(0,(Number(_serverMediaLimits.used_bytes)||0)-(Number(m.size)||Number(m.kb||0)*1024||0));
+    _serverMediaLimits.used_files=Math.max(0,(Number(_serverMediaLimits.used_files)||0)-1)}
   used.forEach(a=>{a.imgId=''});if(logoUsed)db.settings.logoId='';
   const _avAdmin=db.admin&&db.admin.avatarId===m.id;if(_avAdmin)db.admin.avatarId='';
   const _avUsers=(db.users||[]).filter(u=>u[10]===m.id);_avUsers.forEach(u=>{u[10]=''});
@@ -4094,8 +4184,9 @@ ${(db.portfolio||[]).length?tbl(['Proyek','Detail','Status','Aksi'],db.portfolio
 const media=()=>`<section class="panel" id="panel-media"><div class="card"><h3>Media (${db.media.length})</h3>
 <div class="dropzone" ondragover="event.preventDefault();this.classList.add('drag-on')" ondragleave="this.classList.remove('drag-on')" ondrop="dropMedia(event)">
 <p><b>Tarik &amp; letakkan gambar di sini</b> atau pilih file di bawah.</p>
-<p class="muted">PNG/JPG/WebP/GIF asli, maks 20 file sekali upload. Gambar digambar ulang &amp; dikompres otomatis (metadata EXIF/GPS hilang). ${serverMedia()?'Tersimpan di server: batas aman D1 512 KiB/file, total 100 MiB, maks 500 file (R2 opsional bila pemilik mengaktifkan).':'Mode lokal: maks 1,5 MB per file di browser.'}</p>
+<p class="muted">PNG/JPG/WebP/GIF asli, maks 20 file sekali upload. Gambar diproses sekali dari file asli dengan kualitas tinggi (metadata EXIF/GPS hilang), dimensi besar tidak dipaksa di bawah 1280px. ${serverMedia()?(_serverMediaStorage==='r2'?'Tersimpan di R2: maks 10 MiB/file.':'Tersimpan di server D1: maks 512 KiB/file, total 100 MiB, maks 500 file; gambar yang tidak muat tanpa blur ditolak dan diarahkan ke R2.'):'Mode lokal: hasil tajam maks 512 KiB per file di browser.'}</p>
 <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple onchange="uploadMedia(this)"></div>
+${mediaUsageMeter()}
 ${db.media.length?`<label>Cari media</label><input placeholder="Ketik nama file…" oninput="filterMedia(this)">
 <div class="media-grid" style="margin-top:16px">${db.media.map((m,i)=>{const _ownM=ownMedia(m);return `<div data-media-name="${esc((m.name+' '+(m.alt||'')).toLowerCase())}"><img src="${esc(mediaSrc(m)||'../assets/template-bawaan.svg')}" alt="${esc(m.alt||m.name||'Gambar media')}" loading="lazy"><p class="muted" style="word-break:break-all">${esc(m.name)}${m.w?`<br>${m.w}×${m.h}px${m.kb?' · ±'+m.kb+' KB':''}${m.at?' · '+esc(m.at):''}`:''}</p>
 <label>Alt text SEO</label><input value="${esc(m.alt||'')}" maxlength="200" onchange="saveAlt(${i},this)"${_ownM?'':' disabled title="Media unggahan orang lain — Author hanya bisa mengubah medianya sendiri"'}>
