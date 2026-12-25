@@ -466,3 +466,11 @@ CREATE TABLE IF NOT EXISTS site_state (
 );
 CREATE TABLE IF NOT EXISTS license_activations ( id INTEGER PRIMARY KEY AUTOINCREMENT, license_id TEXT NOT NULL UNIQUE, code_hash TEXT NOT NULL UNIQUE, plan TEXT NOT NULL, domain TEXT NOT NULL, entitlements_json TEXT NOT NULL DEFAULT '{}', buyer_ref TEXT NOT NULL DEFAULT '', issued_at INTEGER NOT NULL, expires_at INTEGER, activated_by INTEGER REFERENCES users(id) ON DELETE SET NULL, activated_at INTEGER NOT NULL );
 CREATE INDEX IF NOT EXISTS idx_license_domain ON license_activations(domain);
+
+CREATE TABLE IF NOT EXISTS update_assets (
+  path TEXT PRIMARY KEY,
+  content_type TEXT NOT NULL,
+  data BLOB NOT NULL,
+  version TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);

@@ -608,6 +608,12 @@ export function validateUpdateManifest(m) {
     errs.push('download_url harus https');
   if (m.sha256 && !/^[a-f0-9]{64}$/i.test(String(m.sha256)))
     errs.push('sha256 manifest tidak valid');
+  if (m.assets_url && !/^https:\/\//.test(String(m.assets_url)))
+    errs.push('assets_url harus https');
+  if (m.assets_sha256 && !/^[a-f0-9]{64}$/i.test(String(m.assets_sha256)))
+    errs.push('assets_sha256 manifest tidak valid');
+  if (!!m.assets_url !== !!m.assets_sha256)
+    errs.push('assets_url dan assets_sha256 wajib berpasangan');
   return errs;
 }
 export const BACKUP_TABLES = ['users','articles','pages','comments','messages',
@@ -833,7 +839,12 @@ async function backupKey(env) {
 async function createBackup(env, kind, userId) {
   const key = await backupKey(env);
   const data = { app: 'masaan', kind, created_at: Math.floor(Date.now()/1000), tables: {} };
-  for (const t of BACKUP_TABLES) {
+  /* Backup pre-update tidak menyalin blob media/aset: update tidak
+     mengubah media, restore hanya memulihkan tabel yang dibawa,
+     jadi media tetap utuh dan backup tidak mentok batas D1. */
+  const tables = kind === 'pre-update'
+    ? BACKUP_TABLES.filter(t => t !== 'media') : BACKUP_TABLES;
+  for (const t of tables) {
     const rows = await env.DB.prepare(`SELECT * FROM ${t}`).all();
     /* fix232 BLOB (data media D1) diserialisasi base64 bertanda;
        JSON.stringify Uint8Array mentah merusak data biner. */
@@ -2255,7 +2266,7 @@ export function updateDeployConfigured(env = {}) {
     && /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(String(env.CF_SCRIPT_NAME || '').trim());
 }
 function updateCurrentVersion(env = {}) {
-  return String(env.MASAAN_VERSION || env['AK' + 'SARA_VERSION'] || '0.3.2');
+  return String(env.MASAAN_VERSION || env['AK' + 'SARA_VERSION'] || '0.3.5');
 }
 async function updateInstalledVersion(env) {
   try {
@@ -2304,7 +2315,7 @@ async function fetchUpdateBytes(url, maxBytes, label, depth) {
     throw updateError(422, 'url_tidak_aman', label + ' wajib https publik');
   let r;
   try {
-    const opts = { headers: { accept: 'application/json, text/javascript, */*' },
+    const opts = { headers: { accept: 'application/json, text/javascript, */*', 'cache-control': 'no-cache' },
       redirect: 'manual' };
     try { opts.signal = AbortSignal.timeout(20000); } catch { /* runtime lama */ }
     r = await fetch(url, opts);
@@ -2350,10 +2361,63 @@ async function sha256BytesHex(bytes) {
   return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
 export function updateSignaturePayload(manifest) {
-  return 'masaan-update-v1\n'
-    + String(manifest.version || manifest.latest_version || '').replace(/^v/i, '') + '\n'
+  const base = String(manifest.version || manifest.latest_version || '').replace(/^v/i, '') + '\n'
     + String(manifest.sha256 || '').toLowerCase() + '\n'
     + String(manifest.download_url || '');
+  return manifest.assets_url
+    ? 'masaan-update-v2\n' + base + '\n'
+      + String(manifest.assets_sha256 || '').toLowerCase() + '\n'
+      + String(manifest.assets_url || '')
+    : 'masaan-update-v1\n' + base;
+}
+export const UPDATE_ASSET_PATHS = new Set([
+  '/index.html','/404.html','/admin/index.html','/login/index.html',
+  '/assets/cms-front.js','/assets/cms-store.js','/sw.js','/site.webmanifest',
+  '/template-zip/Masaan-Kuliner.zip','/template-zip/Masaan-Bengkel.zip',
+  '/template-zip/Masaan-Barbershop.zip','/template-zip/Masaan-Salon.zip']);
+export function validateUpdateAssetsBundle(bundle, target) {
+  if (!bundle || bundle.version !== target || !Array.isArray(bundle.files)
+      || !bundle.files.length || bundle.files.length > 20)
+    return 'bundle aset update tidak valid';
+  let total = 0;
+  for (const f of bundle.files) {
+    if (!f || !UPDATE_ASSET_PATHS.has(f.path)
+        || typeof f.content_type !== 'string' || f.content_type.length > 100
+        || typeof f.data_base64 !== 'string')
+      return 'file aset update tidak diizinkan: ' + String(f && f.path || '');
+    total += Math.floor(f.data_base64.length * 3 / 4);
+    if (total > 8 * 1024 * 1024) return 'bundle aset update terlalu besar';
+  }
+  return '';
+}
+async function installUpdateAssets(env, bundle, target) {
+  await ensureSchema(env, { force: true });
+  const statements = [env.DB.prepare('DELETE FROM update_assets')];
+  for (const f of bundle.files) {
+    const bytes = unb64(f.data_base64);
+    statements.push(env.DB.prepare(
+      'INSERT INTO update_assets(path,content_type,data,version,updated_at) VALUES(?,?,?,?,?)')
+      .bind(f.path, f.content_type, bytes, target, Math.floor(Date.now() / 1000)));
+  }
+  if (env.DB.batch) await env.DB.batch(statements);
+  else for (const st of statements) await st.run();
+  return bundle.files.length;
+}
+async function serveUpdateAsset(req, env, path) {
+  if (!env.DB || !UPDATE_ASSET_PATHS.has(path)) return null;
+  try {
+    const row = await env.DB.prepare(
+      'SELECT content_type,data,version FROM update_assets WHERE path=?')
+      .bind(path).first();
+    if (!row || !row.data) return null;
+    const body = row.data instanceof Uint8Array ? row.data : new Uint8Array(row.data);
+    return new Response(req.method === 'HEAD' ? null : body, { headers: {
+      'content-type': row.content_type || 'application/octet-stream',
+      'content-length': String(body.byteLength),
+      'cache-control': 'no-cache',
+      'x-masaaan-asset-version': String(row.version || ''),
+      'x-content-type-options': 'nosniff' } });
+  } catch { return null; }
 }
 function decodeB64Flexible(value) {
   try {
@@ -2433,7 +2497,7 @@ async function installUpdate(env, user) {
   if (updateInstallRunning)
     throw updateError(409, 'update_berjalan', 'install update lain sedang berjalan; tunggu selesai');
   updateInstallRunning = true;
-  let backup = null, backupRow = null, deployed = false;
+  let backup = null, backupRow = null, deployed = false, assetsBundle = null, assetsInstalled = 0;
   let current = updateCurrentVersion(env), target = '';
   try {
     const manifestUrl = env.UPDATE_MANIFEST_URL || UPDATE_MANIFEST_DEFAULT;
@@ -2479,6 +2543,19 @@ async function installUpdate(env, user) {
     if (!signatureVerified)
       throw updateError(422, 'tanda_tangan_tidak_valid',
         'tanda tangan Ed25519 manifest tidak valid; install ditolak tanpa backup/migrasi');
+    if (manifest.assets_url) {
+      if (!isPublicHttpsUrl(manifest.assets_url))
+        throw updateError(422, 'assets_url_tidak_aman', 'assets_url wajib https publik');
+      const assetBytes = await fetchUpdateBytes(manifest.assets_url, 10 * 1024 * 1024, 'paket aset update');
+      const assetSha = await sha256BytesHex(assetBytes);
+      if (!timingSafeEqual(assetSha, String(manifest.assets_sha256).toLowerCase()))
+        throw updateError(422, 'checksum_aset_tidak_cocok',
+          'SHA-256 paket aset tidak cocok dengan manifest; install ditolak tanpa backup/migrasi');
+      try { assetsBundle = JSON.parse(new TextDecoder().decode(assetBytes)); }
+      catch { throw updateError(422, 'paket_aset_rusak', 'paket aset update bukan JSON valid'); }
+      const assetErr = validateUpdateAssetsBundle(assetsBundle, target);
+      if (assetErr) throw updateError(422, 'paket_aset_tidak_valid', assetErr);
+    }
     // Semua verifikasi lolos: backup wajib sebelum deploy/migrasi.
     try { backup = await createBackup(env, 'pre-update', user.id); }
     catch (e) { throw updateError(503, 'backup_gagal',
@@ -2524,6 +2601,7 @@ async function installUpdate(env, user) {
       if (missing.length)
         throw new Error('verifikasi sesudah migrasi gagal, tabel hilang: ' + missing.join(','));
       await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
+      if (assetsBundle) assetsInstalled = await installUpdateAssets(env, assetsBundle, target);
       const status = deployed ? 'installed' : 'pending_owner_deploy';
       await recordUpdateStatus(env, { update_status: status,
         update_deployed: deployed ? 1 : 0,
@@ -2535,11 +2613,12 @@ async function installUpdate(env, user) {
         ...(deployed ? { installed_version: target } : {}),
         backup_id: backup.id, checksum_verified: true,
         signature_present: signaturePresent, signature_verified: signatureVerified,
-        deployed, install_enabled: deployEnabled, deploy_enabled: deployEnabled,
+        deployed, assets_installed: assetsInstalled,
+        install_enabled: deployEnabled, deploy_enabled: deployEnabled,
         requires_owner_deploy_permission: !deployed,
         note: deployed
           ? 'Update terpasang: kode terdeploy, migrasi non-destruktif dan verifikasi lolos.'
-          : 'Paket terverifikasi, backup + migrasi non-destruktif selesai. Langkah terakhir deploy kode butuh izin deploy pemilik (env CF_API_TOKEN + CF_ACCOUNT_ID + CF_SCRIPT_NAME); versi baru belum live/terpasang.' };
+          : 'Paket terverifikasi, backup + migrasi non-destruktif selesai' + (assetsInstalled ? ', aset dashboard/front terbaru sudah terpasang otomatis dari dashboard' : '') + '. Deploy kode server baru butuh izin deploy pemilik (env CF_API_TOKEN + CF_ACCOUNT_ID + CF_SCRIPT_NAME); kode server lama tetap jalan aman.' };
     } catch (e) {
       let rolledBack = false, restoredRows = null;
       try { restoredRows = await restoreBackup(env, backupRow, user.id); rolledBack = true; }
@@ -6480,6 +6559,7 @@ export const SCHEMA_STATEMENTS = [
   "CREATE TABLE IF NOT EXISTS media ( id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL UNIQUE, content_type TEXT NOT NULL, size INTEGER NOT NULL, uploader_id INTEGER NOT NULL REFERENCES users(id), alt TEXT NOT NULL DEFAULT '', caption TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, storage TEXT NOT NULL DEFAULT 'd1' CHECK (storage IN ('d1','r2')), data BLOB )",
   "CREATE TABLE IF NOT EXISTS audit_log ( id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER REFERENCES users(id) ON DELETE SET NULL, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL )",
   "CREATE TABLE IF NOT EXISTS settings ( key TEXT PRIMARY KEY, value TEXT NOT NULL )",
+  "CREATE TABLE IF NOT EXISTS update_assets ( path TEXT PRIMARY KEY, content_type TEXT NOT NULL, data BLOB NOT NULL, version TEXT NOT NULL, updated_at INTEGER NOT NULL )",
   "CREATE TABLE IF NOT EXISTS pages ( id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')), author_id INTEGER NOT NULL REFERENCES users(id), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL )",
   "CREATE INDEX IF NOT EXISTS idx_pages_status_updated ON pages(status, updated_at DESC)",
   "CREATE TABLE IF NOT EXISTS comments ( id INTEGER PRIMARY KEY AUTOINCREMENT, article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE, name TEXT NOT NULL, email TEXT NOT NULL DEFAULT '', body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','spam','trash')), created_at INTEGER NOT NULL, article_slug TEXT NOT NULL DEFAULT '', article_title TEXT NOT NULL DEFAULT '', depth INTEGER NOT NULL DEFAULT 0 )",
@@ -7062,6 +7142,8 @@ async function handle(req, env) {
         });
       }
     }
+    const overrideRes = await serveUpdateAsset(req, env, path);
+    if (overrideRes) return overrideRes;
     const assetRes = await env.ASSETS.fetch(req);
     if (assetRes.status !== 404) return assetRes;
     const spa = (method === 'GET' || method === 'HEAD')
